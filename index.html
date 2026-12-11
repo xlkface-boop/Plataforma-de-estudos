@@ -1,1 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Teste Firestore - Passo 1A</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+</head>
+<body>
+  <button id="btnTeste">Testar conexão com Firestore</button>
+  <pre id="saida">Aguardando teste...</pre>
 
+  <script>
+    document.getElementById("btnTeste").addEventListener("click", async () => {
+      const saida = document.getElementById("saida");
+      try {
+        await db.collection("teste_conexao").doc("ping").set({
+          ok: true,
+          atualizadoEm: new Date().toISOString()
+        });
+        const snap = await db.collection("teste_conexao").doc("ping").get();
+        saida.textContent = "Conectado! Dados no banco:\n" + JSON.stringify(snap.data(), null, 2);
+      } catch (err) {
+        saida.textContent = "Erro ao conectar:\n" + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
