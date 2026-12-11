@@ -1,1 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Importador de PDFs - Passo 1B</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <h2>Importador em Lote de PDFs (Provas, Gabaritos e Editais)</h2>
+  <input type="file" id="inputPdfs" accept="application/pdf" multiple />
+  <p id="status">Selecione um ou mais PDFs para ler...</p>
+  <pre id="previa" style="white-space: pre-wrap; max-height: 400px; overflow: auto; border: 1px solid #ccc; padding: 10px;"></pre>
 
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    async function extrairTextoPdf(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let textoCompleto = "";
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const linha = content.items.map(item => item.str).join(" ");
+        textoCompleto += `\n--- PÁGINA ${p} (${file.name}) ---\n` + linha;
+      }
+      return textoCompleto;
+    }
+
+    document.getElementById("inputPdfs").addEventListener("change", async (e) => {
+      const arquivos = Array.from(e.target.files);
+      if (!arquivos.length) return;
+
+      const status = document.getElementById("status");
+      const previa = document.getElementById("previa");
+      previa.textContent = "";
+
+      for (let i = 0; i < arquivos.length; i++) {
+        status.textContent = `Lendo ${i + 1} de ${arquivos.length}: ${arquivos[i].name}...`;
+        const texto = await extrairTextoPdf(arquivos[i]);
+        previa.textContent += texto.slice(0, 2000) + "\n\n";
+      }
+
+      status.textContent = `Concluído! ${arquivos.length} arquivo(s) lido(s).`;
+    });
+  </script>
+</body>
+</html>
