@@ -254,6 +254,7 @@
             .map(letra => `${letra}) ${alts[letra]}`)
             .join("\n");
 
+          const numeroLabel = q.numero_questao ? `Questão ${String(q.numero_questao).padStart(2, "0")}: ` : "";
           const modelos = (q.analise_banca && q.analise_banca.modelos_matematicos) || [];
           const conecs = (q.analise_banca && q.analise_banca.conectivos_chave) || [];
 
@@ -265,7 +266,7 @@
                 <span class="tag">${nomeBonitoComando(q.analise_banca && q.analise_banca.tipo_comando)}</span>
                 ${modelos.map(m => `<span class="tag">${nomeBonitoModelo(m)}</span>`).join("")}
               </div>
-              <p class="enunciado-q"><strong>Enunciado:</strong> ${q.enunciado || ""}</p>
+              <p class="enunciado-q"><strong>${numeroLabel}</strong>${q.enunciado || ""}</p>
               <div class="alts-q">${textoAlts}</div>
               ${conecs.length ? `<p style="font-size:12px; color:#93c5fd; margin:8px 0 0;">Conectivos detectados: ${conecs.join(", ")}</p>` : ""}
             </article>
@@ -273,6 +274,9 @@
         }).join("");
       }
 
+      gaveta.style.display = "block";
+      gaveta.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
       gaveta.style.display = "block";
       gaveta.scrollIntoView({ behavior: "smooth", block: "start" });
     }
