@@ -9,18 +9,43 @@ const AnalisadorBanca = (() => {
 
   function detectarArea(texto) {
     const t = texto.toLowerCase();
-    if (/estoque|logística|logistica|armazen|transporte|frete|supply|curva abc|peps|ueps|ponto de pedido|modal|carga|expedição|expedicao|separação|separacao/.test(t)) {
-      return "LOGISTICA";
+
+    // Inglês (textos/questões em inglês ou referência explícita a língua inglesa)
+    if (
+      /\b(língua inglesa|idioma inglês|inglês|english|the |and |of |to |in |for |with |that |from |which |according to the text|the author|paragraph)\b/.test(t) &&
+      !/\b(língua portuguesa|olavo bilac|soneto|crase|sujeito|predicado)\b/.test(t)
+    ) {
+      return "INGLES";
     }
-    if (/gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe|planejamento estratégico|planejamento estrategico/.test(t)) {
-      return "ADMINISTRACAO_CONTROLE";
-    }
-    if (/porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria|progressão|progressao|fração|fracao/.test(t)) {
-      return "MATEMATICA";
-    }
-    if (/oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|texto|narrador|sentido da palavra|morfologia|sintaxe|pontuação|pontuacao/.test(t)) {
+
+    // Português
+    if (
+      /\b(língua portuguesa|português|portugues|texto|soneto|poema|verso|estrofe|autor|narrador|palavra|expressão|expressao|sentido|significado|oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|coerência|coerencia|pronome|verbo|conjunção|conjuncao|preposição|preposicao|advérbio|adverbio|pontuação|pontuacao|trecho|leitura)\b/.test(t)
+    ) {
       return "PORTUGUES";
     }
+
+    // Logística
+    if (
+      /\b(estoque|logística|logistica|armazen|armazenagem|transporte|frete|supply|curva abc|peps|ueps|fifo|lifo|ponto de pedido|modal|carga|expedição|expedicao|separação|separacao|inventário|inventario|avaria|shelf)\b/.test(t)
+    ) {
+      return "LOGISTICA";
+    }
+
+    // Administração e Controle
+    if (
+      /\b(gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe|planejamento|estratégico|estrategico|swot|bsc|fluxograma|qualidade|compliance)\b/.test(t)
+    ) {
+      return "ADMINISTRACAO_CONTROLE";
+    }
+
+    // Matemática
+    if (
+      /\b(porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria|progressão|progressao|fração|fracao|raiz|log)\b/.test(t)
+    ) {
+      return "MATEMATICA";
+    }
+
     return "GERAL";
   }
 
@@ -89,7 +114,6 @@ const AnalisadorBanca = (() => {
   }
 
   function separarAlternativas(corpo) {
-    // Tenta A até E
     const alt5 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*?)\s+(?:E[\)\.\-]|e\))\s+(.*)$/);
     if (alt5) {
       return {
@@ -104,7 +128,6 @@ const AnalisadorBanca = (() => {
       };
     }
 
-    // Tenta A até D
     const alt4 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*)$/);
     if (alt4) {
       return {
@@ -118,7 +141,6 @@ const AnalisadorBanca = (() => {
       };
     }
 
-    // Fallback: mantém o corpo como enunciado sem descartar a questão
     return {
       enunciado: limparTexto(corpo),
       alternativas: {}
