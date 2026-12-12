@@ -45,39 +45,48 @@
       padding: 20px;
       margin-top: 16px;
     }
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    select, input[type="number"] {
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
     .barra-upload {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
     }
-    .input-escondido {
-      display: none;
-    }
-    .btn-upload {
+    .input-escondido { display: none; }
+    .btn-upload, button {
       display: inline-block;
       background: #2563eb;
       color: #fff;
+      border: none;
       padding: 10px 18px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-upload:hover {
-      background: #1d4ed8;
-    }
-    .nome-arquivos {
-      font-size: 14px;
-      color: #94a3b8;
-    }
+    .btn-upload:hover, button:hover { background: #1d4ed8; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .nome-arquivos { font-size: 14px; color: #94a3b8; }
     pre {
       background: #0b1120;
       border: 1px solid #334155;
       border-radius: 8px;
       padding: 14px;
       white-space: pre-wrap;
-      max-height: 420px;
+      max-height: 360px;
       overflow: auto;
       font-size: 13px;
       color: #e2e8f0;
@@ -85,6 +94,9 @@
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
 </head>
 <body>
   <nav class="menu">
@@ -96,15 +108,30 @@
 
   <main class="container">
     <h1>Importador de PDFs</h1>
-    <p style="color:#94a3b8; margin-top:-8px;">Carga em lote de editais, provas e gabaritos (feito pontualmente, não todo dia).</p>
+    <p style="color:#94a3b8; margin-top:-8px;">Carga pontual em lote: lê o PDF no navegador e salva no Firestore.</p>
 
     <section class="card">
+      <div class="filtros">
+        <select id="orgao">
+          <option value="PETROBRAS">Petrobras</option>
+          <option value="TRANSPETRO">Transpetro</option>
+        </select>
+        <select id="tipoDoc">
+          <option value="PROVA">Prova</option>
+          <option value="GABARITO">Gabarito</option>
+          <option value="EDITAL">Edital</option>
+        </select>
+        <input type="number" id="anoDoc" value="2024" min="2005" max="2030" placeholder="Ano" style="width:110px;" />
+      </div>
+
       <div class="barra-upload">
         <label for="inputPdfs" class="btn-upload">Selecionar PDFs</label>
         <input type="file" id="inputPdfs" class="input-escondido" accept="application/pdf" multiple />
+        <button id="btnSalvar" disabled>Salvar no Firestore</button>
         <span id="nomesArquivos" class="nome-arquivos">Nenhum arquivo selecionado</span>
       </div>
-      <p id="status" style="color:#93c5fd;">Selecione um ou mais PDFs para extrair o texto...</p>
+
+      <p id="status" style="color:#93c5fd;">Selecione um ou mais PDFs para ler...</p>
       <pre id="previa"></pre>
     </section>
   </main>
@@ -112,6 +139,8 @@
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    let documentosLidos = [];
 
     async function extrairTextoPdf(file) {
       const buffer = await file.arrayBuffer();
@@ -122,32 +151,74 @@
         const page = await pdf.getPage(p);
         const content = await page.getTextContent();
         const linha = content.items.map(item => item.str).join(" ");
-        textoCompleto += `\n--- PÁGINA ${p} (${file.name}) ---\n` + linha;
+        textoCompleto += `\n--- PÁGINA ${p} ---\n` + linha;
       }
-      return textoCompleto;
+      return { texto: textoCompleto, paginas: pdf.numPages };
     }
 
     document.getElementById("inputPdfs").addEventListener("change", async (e) => {
       const arquivos = Array.from(e.target.files);
       const nomesEl = document.getElementById("nomesArquivos");
+      const btnSalvar = document.getElementById("btnSalvar");
+      const status = document.getElementById("status");
+      const previa = document.getElementById("previa");
+
+      documentosLidos = [];
+      btnSalvar.disabled = true;
+      previa.textContent = "";
+
       if (!arquivos.length) {
         nomesEl.textContent = "Nenhum arquivo selecionado";
+        status.textContent = "Selecione um ou mais PDFs para ler...";
         return;
       }
 
       nomesEl.textContent = arquivos.map(a => a.name).join(", ");
 
-      const status = document.getElementById("status");
-      const previa = document.getElementById("previa");
-      previa.textContent = "";
-
       for (let i = 0; i < arquivos.length; i++) {
         status.textContent = `Lendo ${i + 1} de ${arquivos.length}: ${arquivos[i].name}...`;
-        const texto = await extrairTextoPdf(arquivos[i]);
-        previa.textContent += texto.slice(0, 2000) + "\n\n";
+        const extraido = await extrairTextoPdf(arquivos[i]);
+        documentosLidos.push({
+          arquivo: arquivos[i].name,
+          paginas: extraido.paginas,
+          texto: extraido.texto
+        });
+        previa.textContent += `[${arquivos[i].name}]\n` + extraido.texto.slice(0, 1200) + "\n\n";
       }
 
-      status.textContent = `Concluído! ${arquivos.length} arquivo(s) lido(s).`;
+      status.textContent = `${arquivos.length} arquivo(s) lido(s). Clique em "Salvar no Firestore".`;
+      btnSalvar.disabled = false;
+    });
+
+    document.getElementById("btnSalvar").addEventListener("click", async () => {
+      const status = document.getElementById("status");
+      const btnSalvar = document.getElementById("btnSalvar");
+      const orgao = document.getElementById("orgao").value;
+      const tipo = document.getElementById("tipoDoc").value;
+      const ano = Number(document.getElementById("anoDoc").value) || 2024;
+
+      btnSalvar.disabled = true;
+      try {
+        for (let i = 0; i < documentosLidos.length; i++) {
+          const docItem = documentosLidos[i];
+          status.textContent = `Salvando ${i + 1} de ${documentosLidos.length} no Firestore...`;
+          await db.collection("documentos_importados").add({
+            banca: "CESGRANRIO",
+            orgao,
+            tipo,
+            ano,
+            arquivo: docItem.arquivo,
+            paginas: docItem.paginas,
+            texto: docItem.texto,
+            analisado: false,
+            criadoEm: new Date().toISOString()
+          });
+        }
+        status.textContent = `Pronto! ${documentosLidos.length} documento(s) salvo(s) na coleção "documentos_importados".`;
+      } catch (err) {
+        status.textContent = "Erro ao salvar: " + err.message;
+        btnSalvar.disabled = false;
+      }
     });
   </script>
 </body>
