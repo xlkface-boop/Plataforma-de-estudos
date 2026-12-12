@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -35,7 +34,7 @@
       color: #fff;
     }
     .container {
-      max-width: 980px;
+      max-width: 1020px;
       margin: 32px auto;
       padding: 0 20px;
     }
@@ -55,7 +54,7 @@
     .kpi .valor { font-size: 26px; font-weight: 700; color: #93c5fd; margin-top: 4px; }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
       gap: 16px;
       margin-top: 18px;
     }
@@ -65,7 +64,8 @@
       border-radius: 12px;
       padding: 20px;
     }
-    .card h2 { margin: 0 0 12px; font-size: 17px; }
+    .card h2 { margin: 0 0 6px; font-size: 17px; }
+    .dica { font-size: 12px; color: #94a3b8; margin: 0 0 12px; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -73,21 +73,70 @@
     }
     th, td {
       text-align: left;
-      padding: 8px 6px;
+      padding: 9px 6px;
       border-bottom: 1px solid #334155;
     }
     th { color: #94a3b8; font-weight: 600; }
+    tr.linha-clicavel { cursor: pointer; transition: background 0.15s; }
+    tr.linha-clicavel:hover { background: #273549; }
     .barra-bg {
       background: #0b1120;
       border-radius: 6px;
       height: 8px;
       overflow: hidden;
-      margin-top: 4px;
+      margin-top: 5px;
     }
     .barra-fill {
       background: #2563eb;
       height: 100%;
     }
+    .gaveta-questoes {
+      margin-top: 22px;
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      border-radius: 12px;
+      padding: 20px;
+      display: none;
+    }
+    .gaveta-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .btn-fechar {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-fechar:hover { background: #475569; }
+    .item-questao {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .tag {
+      display: inline-block;
+      background: #1d4ed8;
+      color: #e0f2fe;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    .enunciado-q { margin: 8px 0; font-size: 14px; color: #f1f5f9; }
+    .alts-q { font-size: 13px; color: #cbd5e1; white-space: pre-line; }
     .status { color: #93c5fd; font-size: 14px; }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -104,71 +153,173 @@
 
   <main class="container">
     <h1>Dashboard — Anatomia da Banca</h1>
-    <p style="color:#94a3b8; margin-top:-8px;">Leitura automática das questões no Firestore para orientar o foco de estudo.</p>
-    <p id="status" class="status">A carregar dados do Firestore...</p>
+    <p style="color:#94a3b8; margin-top:-8px;">Clique em qualquer linha para abrir as questões e ver como a banca cobra.</p>
+    <p id="status" class="status">Carregando dados do Firestore...</p>
 
     <section class="grid-kpis" id="kpis"></section>
 
     <section class="grid-2">
       <div class="card">
-        <h2>Áreas &amp; Peso Relativo</h2>
+        <h2>Matérias / Áreas</h2>
+        <p class="dica">Clique numa matéria para ver as questões dela.</p>
         <div id="tabelaAreas"></div>
       </div>
       <div class="card">
-        <h2>Tipo de Comando da Banca</h2>
+        <h2>O que a Banca Pede no Enunciado</h2>
+        <p class="dica">Clique para ver exemplos de como o comando aparece na prova.</p>
         <div id="tabelaComandos"></div>
       </div>
     </section>
 
     <section class="grid-2">
       <div class="card">
-        <h2>Modelos Matemáticos Cobrados</h2>
+        <h2>Tipo de Conta / Cálculo</h2>
+        <p class="dica">Clique para ver quais questões exigem esse modelo de conta.</p>
         <div id="tabelaModelos"></div>
       </div>
       <div class="card">
-        <h2>Conectivos-Chave Mais Frequentes</h2>
+        <h2>Conectivos-Chave no Texto</h2>
+        <p class="dica">Clique para ver onde essas palavras mudam o sentido da frase.</p>
         <div id="tabelaConectivos"></div>
       </div>
+    </section>
+
+    <section class="gaveta-questoes" id="gavetaQuestoes">
+      <div class="gaveta-topo">
+        <div>
+          <h2 id="tituloGaveta" style="margin:0; font-size:18px;">Questões</h2>
+          <span id="subtituloGaveta" style="font-size:13px; color:#94a3b8;"></span>
+        </div>
+        <button class="btn-fechar" id="btnFecharGaveta">Fechar lista</button>
+      </div>
+      <div id="listaQuestoesGaveta"></div>
     </section>
   </main>
 
   <script>
-    function ordenarDesc(obj) {
-      return Object.entries(obj).sort((a, b) => b[1] - a[1]);
+    const NOMES_AREA = {
+      PORTUGUES: "Português",
+      MATEMATICA: "Matemática",
+      LOGISTICA: "Logística",
+      ADMINISTRACAO_CONTROLE: "Administração e Controle",
+      GERAL: "Não Identificada / Revisar"
+    };
+
+    const NOMES_COMANDO = {
+      NEGACAO_EXCETO_INCORRETO: "Pede o que está ERRADO / EXCETO / NÃO",
+      CENARIO_GESTAO_DECISAO: "Situação de Gestão / Decisão / Colaborador",
+      CALCULO_OPERACAO: "Exige Conta / Cálculo Numérico",
+      INTERPRETACAO_DIRETA: "Leitura e Interpretação Direta"
+    };
+
+    const NOMES_MODELO = {
+      PORCENTAGEM_VARIACAO: "Porcentagem / Aumento / Desconto",
+      PROPORCAO_REGRA_DE_TRES: "Regra de Três / Razão e Proporção",
+      MATEMATICA_FINANCEIRA_JUROS: "Juros / Financeira / Parcelas",
+      ESTATISTICA_PROBABILIDADE: "Média / Estatística / Probabilidade",
+      CALCULO_LOGISTICO_OPERACIONAL: "Cálculo de Estoque / Giro / Prazo",
+      CALCULO_GERAL_NUMERICO: "Conta Numérica Simples"
+    };
+
+    let todasQuestoes = [];
+
+    function nomeBonitoArea(area) {
+      return NOMES_AREA[area] || "Não Identificada / Revisar";
     }
 
-    function renderListaComBarra(containerId, entradas, totalBase) {
+    function nomeBonitoComando(cmd) {
+      return NOMES_COMANDO[cmd] || "Leitura e Interpretação Direta";
+    }
+
+    function nomeBonitoModelo(mod) {
+      return NOMES_MODELO[mod] || mod;
+    }
+
+    function abrirQuestoes(titulo, subtitulo, filtroFn) {
+      const filtradas = todasQuestoes.filter(filtroFn);
+      const gaveta = document.getElementById("gavetaQuestoes");
+      const lista = document.getElementById("listaQuestoesGaveta");
+
+      document.getElementById("tituloGaveta").textContent = titulo;
+      document.getElementById("subtituloGaveta").textContent = `${subtitulo} — ${filtradas.length} questão(ões) encontrada(s)`;
+
+      if (!filtradas.length) {
+        lista.innerHTML = "<p style='color:#94a3b8;'>Nenhuma questão encontrada nesse filtro.</p>";
+      } else {
+        lista.innerHTML = filtradas.map(q => {
+          const alts = q.alternativas || {};
+          const textoAlts = ["A", "B", "C", "D", "E"]
+            .filter(letra => alts[letra])
+            .map(letra => `${letra}) ${alts[letra]}`)
+            .join("\n");
+
+          const modelos = (q.analise_banca && q.analise_banca.modelos_matematicos) || [];
+          const conecs = (q.analise_banca && q.analise_banca.conectivos_chave) || [];
+
+          return `
+            <article class="item-questao">
+              <div>
+                <span class="tag">${q.id_questao || "Questão"}</span>
+                <span class="tag">${nomeBonitoArea(q.area)}</span>
+                <span class="tag">${nomeBonitoComando(q.analise_banca && q.analise_banca.tipo_comando)}</span>
+                ${modelos.map(m => `<span class="tag">${nomeBonitoModelo(m)}</span>`).join("")}
+              </div>
+              <p class="enunciado-q"><strong>Enunciado:</strong> ${q.enunciado || ""}</p>
+              <div class="alts-q">${textoAlts}</div>
+              ${conecs.length ? `<p style="font-size:12px; color:#93c5fd; margin:8px 0 0;">Conectivos detectados: ${conecs.join(", ")}</p>` : ""}
+            </article>
+          `;
+        }).join("");
+      }
+
+      gaveta.style.display = "block";
+      gaveta.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    document.getElementById("btnFecharGaveta").addEventListener("click", () => {
+      document.getElementById("gavetaQuestoes").style.display = "none";
+    });
+
+    function renderTabelaClicavel(containerId, itens, totalBase, onClickItem) {
       const el = document.getElementById(containerId);
-      if (!entradas.length || totalBase === 0) {
+      if (!itens.length || totalBase === 0) {
         el.innerHTML = "<p style='color:#94a3b8;'>Sem dados suficientes ainda.</p>";
         return;
       }
 
-      const linhas = entradas.map(([chave, qtd]) => {
+      const linhas = itens.map(({ chave, rotulo, qtd }) => {
         const pct = ((qtd / totalBase) * 100).toFixed(1);
         return `
-          <tr>
+          <tr class="linha-clicavel" data-chave="${encodeURIComponent(chave)}" data-rotulo="${encodeURIComponent(rotulo)}">
             <td>
-              <div><strong>${chave}</strong></div>
+              <div><strong>${rotulo}</strong></div>
               <div class="barra-bg"><div class="barra-fill" style="width:${pct}%"></div></div>
             </td>
-            <td style="width:95px; text-align:right;">${qtd} (${pct}%)</td>
+            <td style="width:105px; text-align:right;">${qtd} (${pct}%)</td>
           </tr>
         `;
       }).join("");
 
-      el.innerHTML = `<table><thead><tr><th>Padrão / Categoria</th><th style="text-align:right;">Freq.</th></tr></thead><tbody>${linhas}</tbody></table>`;
+      el.innerHTML = `<table><thead><tr><th>Item</th><th style="text-align:right;">Qtd / %</th></tr></thead><tbody>${linhas}</tbody></table>`;
+
+      el.querySelectorAll("tr.linha-clicavel").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const chave = decodeURIComponent(tr.dataset.chave);
+          const rotulo = decodeURIComponent(tr.dataset.rotulo);
+          onClickItem(chave, rotulo);
+        });
+      });
     }
 
     async function carregarDashboard() {
       const status = document.getElementById("status");
       try {
         const snap = await db.collection("questoes").get();
-        const questoes = snap.docs.map(d => d.data());
-        const total = questoes.length;
+        todasQuestoes = snap.docs.map(d => d.data());
+        const total = todasQuestoes.length;
 
         if (!total) {
-          status.textContent = "Nenhuma questão encontrada na coleção 'questoes'. Importe e analise um PDF primeiro.";
+          status.textContent = "Nenhuma questão encontrada na coleção 'questoes'.";
           return;
         }
 
@@ -179,7 +330,7 @@
         let qtdMatematica = 0;
         let qtdNegacao = 0;
 
-        for (const q of questoes) {
+        for (const q of todasQuestoes) {
           const area = q.area || "GERAL";
           porArea[area] = (porArea[area] || 0) + 1;
 
@@ -208,19 +359,45 @@
 
         document.getElementById("kpis").innerHTML = `
           <div class="kpi"><div class="label">Questões Analisadas</div><div class="valor">${total}</div></div>
-          <div class="kpi"><div class="label">Envolvem Cálculo / Matemática</div><div class="valor">${pctMat}%</div></div>
-          <div class="kpi"><div class="label">Com Negação (Exceto / Incorreto)</div><div class="valor">${pctNeg}%</div></div>
-          <div class="kpi"><div class="label">Áreas Identificadas</div><div class="valor">${Object.keys(porArea).length}</div></div>
+          <div class="kpi"><div class="label">Envolvem Conta / Matemática</div><div class="valor">${pctMat}%</div></div>
+          <div class="kpi"><div class="label">Com Negação (Exceto / Não)</div><div class="valor">${pctNeg}%</div></div>
+          <div class="kpi"><div class="label">Matérias Mapeadas</div><div class="valor">${Object.keys(porArea).length}</div></div>
         `;
 
-        renderListaComBarra("tabelaAreas", ordenarDesc(porArea), total);
-        renderListaComBarra("tabelaComandos", ordenarDesc(porComando), total);
+        const itensArea = Object.entries(porArea)
+          .map(([chave, qtd]) => ({ chave, rotulo: nomeBonitoArea(chave), qtd }))
+          .sort((a, b) => b.qtd - a.qtd);
 
-        const totalModelos = Object.values(porModelo).reduce((acc, v) => acc + v, 0);
-        renderListaComBarra("tabelaModelos", ordenarDesc(porModelo), totalModelos || 1);
+        const itensComando = Object.entries(porComando)
+          .map(([chave, qtd]) => ({ chave, rotulo: nomeBonitoComando(chave), qtd }))
+          .sort((a, b) => b.qtd - a.qtd);
 
-        const totalConectivos = Object.values(porConectivo).reduce((acc, v) => acc + v, 0);
-        renderListaComBarra("tabelaConectivos", ordenarDesc(porConectivo).slice(0, 10), totalConectivos || 1);
+        const itensModelo = Object.entries(porModelo)
+          .map(([chave, qtd]) => ({ chave, rotulo: nomeBonitoModelo(chave), qtd }))
+          .sort((a, b) => b.qtd - a.qtd);
+
+        const itensConectivo = Object.entries(porConectivo)
+          .map(([chave, qtd]) => ({ chave, rotulo: `"${chave}"`, qtd }))
+          .sort((a, b) => b.qtd - a.qtd)
+          .slice(0, 10);
+
+        renderTabelaClicavel("tabelaAreas", itensArea, total, (chave, rotulo) => {
+          abrirQuestoes(`Matéria: ${rotulo}`, "Filtro por área", q => (q.area || "GERAL") === chave);
+        });
+
+        renderTabelaClicavel("tabelaComandos", itensComando, total, (chave, rotulo) => {
+          abrirQuestoes(`Comando: ${rotulo}`, "Filtro por intenção da banca", q => ((q.analise_banca && q.analise_banca.tipo_comando) || "INTERPRETACAO_DIRETA") === chave);
+        });
+
+        const totalModelos = itensModelo.reduce((acc, i) => acc + i.qtd, 0) || 1;
+        renderTabelaClicavel("tabelaModelos", itensModelo, totalModelos, (chave, rotulo) => {
+          abrirQuestoes(`Conta: ${rotulo}`, "Filtro por modelo matemático", q => Array.isArray(q.analise_banca && q.analise_banca.modelos_matematicos) && q.analise_banca.modelos_matematicos.includes(chave));
+        });
+
+        const totalConectivos = itensConectivo.reduce((acc, i) => acc + i.qtd, 0) || 1;
+        renderTabelaClicavel("tabelaConectivos", itensConectivo, totalConectivos, (chave, rotulo) => {
+          abrirQuestoes(`Conectivo ${rotulo}`, "Questões que contêm esse conectivo", q => Array.isArray(q.analise_banca && q.analise_banca.conectivos_chave) && q.analise_banca.conectivos_chave.includes(chave));
+        });
 
         status.textContent = `Painel atualizado com ${total} questão(ões) do Firestore.`;
       } catch (err) {
