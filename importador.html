@@ -78,6 +78,8 @@
       cursor: pointer;
     }
     .btn-upload:hover, button:hover { background: #1d4ed8; }
+    button.secundario { background: #059669; }
+    button.secundario:hover { background: #047857; }
     button:disabled { background: #475569; cursor: not-allowed; }
     .nome-arquivos { font-size: 14px; color: #94a3b8; }
     pre {
@@ -97,6 +99,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="./firebase-config.js"></script>
+  <script src="./js/analisador-banca.js"></script>
 </head>
 <body>
   <nav class="menu">
@@ -108,7 +111,7 @@
 
   <main class="container">
     <h1>Importador de PDFs</h1>
-    <p style="color:#94a3b8; margin-top:-8px;">Carga pontual em lote: lê o PDF no navegador e salva no Firestore.</p>
+    <p style="color:#94a3b8; margin-top:-8px;">Carga pontual em lote + análise automática da banca no Firestore.</p>
 
     <section class="card">
       <div class="filtros">
@@ -128,10 +131,11 @@
         <label for="inputPdfs" class="btn-upload">Selecionar PDFs</label>
         <input type="file" id="inputPdfs" class="input-escondido" accept="application/pdf" multiple />
         <button id="btnSalvar" disabled>Salvar no Firestore</button>
+        <button id="btnAnalisar" class="secundario">Analisar PDFs Importados</button>
         <span id="nomesArquivos" class="nome-arquivos">Nenhum arquivo selecionado</span>
       </div>
 
-      <p id="status" style="color:#93c5fd;">Selecione um ou mais PDFs para ler...</p>
+      <p id="status" style="color:#93c5fd;">Selecione um ou mais PDFs ou clique em "Analisar PDFs Importados".</p>
       <pre id="previa"></pre>
     </section>
   </main>
@@ -218,6 +222,58 @@
       } catch (err) {
         status.textContent = "Erro ao salvar: " + err.message;
         btnSalvar.disabled = false;
+      }
+    });
+
+    document.getElementById("btnAnalisar").addEventListener("click", async () => {
+      const status = document.getElementById("status");
+      const previa = document.getElementById("previa");
+      const btnAnalisar = document.getElementById("btnAnalisar");
+
+      btnAnalisar.disabled = true;
+      status.textContent = "Buscando PDFs pendentes de análise...";
+
+      try {
+        const snap = await db.collection("documentos_importados").where("analisado", "==", false).get();
+        if (snap.empty) {
+          status.textContent = "Nenhum documento novo para analisar.";
+          btnAnalisar.disabled = false;
+          return;
+        }
+
+        let totalQuestoes = 0;
+        const exemplos = [];
+
+        for (const docSnap of snap.docs) {
+          const dados = docSnap.data();
+          if (dados.tipo !== "PROVA") {
+            await docSnap.ref.update({ analisado: true });
+            continue;
+          }
+
+          const questoes = AnalisadorBanca.extrairQuestoes(dados);
+          for (const q of questoes) {
+            await db.collection("questoes").doc(q.id_questao).set(q);
+            totalQuestoes++;
+            if (exemplos.length < 5) {
+              exemplos.push({
+                id: q.id_questao,
+                area: q.area,
+                analise_banca: q.analise_banca,
+                enunciado: q.enunciado.slice(0, 140) + "..."
+              });
+            }
+          }
+
+          await docSnap.ref.update({ analisado: true, questoesExtraidas: questoes.length });
+        }
+
+        status.textContent = `Análise concluída! ${totalQuestoes} questão(ões) gravada(s) na coleção "questoes".`;
+        previa.textContent = JSON.stringify(exemplos, null, 2);
+      } catch (err) {
+        status.textContent = "Erro na análise: " + err.message;
+      } finally {
+        btnAnalisar.disabled = false;
       }
     });
   </script>
