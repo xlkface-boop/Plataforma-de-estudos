@@ -1,1 +1,234 @@
 
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Anatomia da Banca</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    .menu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+    .menu a {
+      text-decoration: none;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .menu a:hover, .menu a.ativo {
+      background: #2563eb;
+      color: #fff;
+    }
+    .container {
+      max-width: 980px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .kpi {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { font-size: 13px; color: #94a3b8; }
+    .kpi .valor { font-size: 26px; font-weight: 700; color: #93c5fd; margin-top: 4px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 17px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid #334155;
+    }
+    th { color: #94a3b8; font-weight: 600; }
+    .barra-bg {
+      background: #0b1120;
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .barra-fill {
+      background: #2563eb;
+      height: 100%;
+    }
+    .status { color: #93c5fd; font-size: 14px; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+</head>
+<body>
+  <nav class="menu">
+    <a href="./index.html">Início</a>
+    <a href="./importador.html">Importador de PDFs</a>
+    <a href="./dashboard.html" class="ativo">Dashboard</a>
+    <a href="./treino.html">Treino Diário</a>
+  </nav>
+
+  <main class="container">
+    <h1>Dashboard — Anatomia da Banca</h1>
+    <p style="color:#94a3b8; margin-top:-8px;">Leitura automática das questões no Firestore para orientar o foco de estudo.</p>
+    <p id="status" class="status">A carregar dados do Firestore...</p>
+
+    <section class="grid-kpis" id="kpis"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Áreas &amp; Peso Relativo</h2>
+        <div id="tabelaAreas"></div>
+      </div>
+      <div class="card">
+        <h2>Tipo de Comando da Banca</h2>
+        <div id="tabelaComandos"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Modelos Matemáticos Cobrados</h2>
+        <div id="tabelaModelos"></div>
+      </div>
+      <div class="card">
+        <h2>Conectivos-Chave Mais Frequentes</h2>
+        <div id="tabelaConectivos"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function ordenarDesc(obj) {
+      return Object.entries(obj).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderListaComBarra(containerId, entradas, totalBase) {
+      const el = document.getElementById(containerId);
+      if (!entradas.length || totalBase === 0) {
+        el.innerHTML = "<p style='color:#94a3b8;'>Sem dados suficientes ainda.</p>";
+        return;
+      }
+
+      const linhas = entradas.map(([chave, qtd]) => {
+        const pct = ((qtd / totalBase) * 100).toFixed(1);
+        return `
+          <tr>
+            <td>
+              <div><strong>${chave}</strong></div>
+              <div class="barra-bg"><div class="barra-fill" style="width:${pct}%"></div></div>
+            </td>
+            <td style="width:95px; text-align:right;">${qtd} (${pct}%)</td>
+          </tr>
+        `;
+      }).join("");
+
+      el.innerHTML = `<table><thead><tr><th>Padrão / Categoria</th><th style="text-align:right;">Freq.</th></tr></thead><tbody>${linhas}</tbody></table>`;
+    }
+
+    async function carregarDashboard() {
+      const status = document.getElementById("status");
+      try {
+        const snap = await db.collection("questoes").get();
+        const questoes = snap.docs.map(d => d.data());
+        const total = questoes.length;
+
+        if (!total) {
+          status.textContent = "Nenhuma questão encontrada na coleção 'questoes'. Importe e analise um PDF primeiro.";
+          return;
+        }
+
+        const porArea = {};
+        const porComando = {};
+        const porModelo = {};
+        const porConectivo = {};
+        let qtdMatematica = 0;
+        let qtdNegacao = 0;
+
+        for (const q of questoes) {
+          const area = q.area || "GERAL";
+          porArea[area] = (porArea[area] || 0) + 1;
+
+          const analise = q.analise_banca || {};
+          const comando = analise.tipo_comando || "INTERPRETACAO_DIRETA";
+          porComando[comando] = (porComando[comando] || 0) + 1;
+
+          if (analise.tem_matematica) qtdMatematica++;
+          if (analise.tem_negacao) qtdNegacao++;
+
+          if (Array.isArray(analise.modelos_matematicos)) {
+            for (const m of analise.modelos_matematicos) {
+              porModelo[m] = (porModelo[m] || 0) + 1;
+            }
+          }
+
+          if (Array.isArray(analise.conectivos_chave)) {
+            for (const c of analise.conectivos_chave) {
+              porConectivo[c] = (porConectivo[c] || 0) + 1;
+            }
+          }
+        }
+
+        const pctMat = ((qtdMatematica / total) * 100).toFixed(0);
+        const pctNeg = ((qtdNegacao / total) * 100).toFixed(0);
+
+        document.getElementById("kpis").innerHTML = `
+          <div class="kpi"><div class="label">Questões Analisadas</div><div class="valor">${total}</div></div>
+          <div class="kpi"><div class="label">Envolvem Cálculo / Matemática</div><div class="valor">${pctMat}%</div></div>
+          <div class="kpi"><div class="label">Com Negação (Exceto / Incorreto)</div><div class="valor">${pctNeg}%</div></div>
+          <div class="kpi"><div class="label">Áreas Identificadas</div><div class="valor">${Object.keys(porArea).length}</div></div>
+        `;
+
+        renderListaComBarra("tabelaAreas", ordenarDesc(porArea), total);
+        renderListaComBarra("tabelaComandos", ordenarDesc(porComando), total);
+
+        const totalModelos = Object.values(porModelo).reduce((acc, v) => acc + v, 0);
+        renderListaComBarra("tabelaModelos", ordenarDesc(porModelo), totalModelos || 1);
+
+        const totalConectivos = Object.values(porConectivo).reduce((acc, v) => acc + v, 0);
+        renderListaComBarra("tabelaConectivos", ordenarDesc(porConectivo).slice(0, 10), totalConectivos || 1);
+
+        status.textContent = `Painel atualizado com ${total} questão(ões) do Firestore.`;
+      } catch (err) {
+        status.textContent = "Erro ao carregar dashboard: " + err.message;
+      }
+    }
+
+    carregarDashboard();
+  </script>
+</body>
+</html>
