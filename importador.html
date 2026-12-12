@@ -45,6 +45,32 @@
       padding: 20px;
       margin-top: 16px;
     }
+    .barra-upload {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .input-escondido {
+      display: none;
+    }
+    .btn-upload {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-upload:hover {
+      background: #1d4ed8;
+    }
+    .nome-arquivos {
+      font-size: 14px;
+      color: #94a3b8;
+    }
     pre {
       background: #0b1120;
       border: 1px solid #334155;
@@ -73,7 +99,11 @@
     <p style="color:#94a3b8; margin-top:-8px;">Carga em lote de editais, provas e gabaritos (feito pontualmente, não todo dia).</p>
 
     <section class="card">
-      <input type="file" id="inputPdfs" accept="application/pdf" multiple />
+      <div class="barra-upload">
+        <label for="inputPdfs" class="btn-upload">Selecionar PDFs</label>
+        <input type="file" id="inputPdfs" class="input-escondido" accept="application/pdf" multiple />
+        <span id="nomesArquivos" class="nome-arquivos">Nenhum arquivo selecionado</span>
+      </div>
       <p id="status" style="color:#93c5fd;">Selecione um ou mais PDFs para extrair o texto...</p>
       <pre id="previa"></pre>
     </section>
@@ -99,7 +129,13 @@
 
     document.getElementById("inputPdfs").addEventListener("change", async (e) => {
       const arquivos = Array.from(e.target.files);
-      if (!arquivos.length) return;
+      const nomesEl = document.getElementById("nomesArquivos");
+      if (!arquivos.length) {
+        nomesEl.textContent = "Nenhum arquivo selecionado";
+        return;
+      }
+
+      nomesEl.textContent = arquivos.map(a => a.name).join(", ");
 
       const status = document.getElementById("status");
       const previa = document.getElementById("previa");
