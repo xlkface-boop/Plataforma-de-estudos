@@ -1,21 +1,24 @@
 // js/analisador-banca.js
 const AnalisadorBanca = (() => {
   function limparTexto(str = "") {
-    return str.replace(/\s+/g, " ").trim();
+    return str
+      .replace(/---\s*P[ÁA]GINA\s*\d+\s*---/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   function detectarArea(texto) {
     const t = texto.toLowerCase();
-    if (/estoque|logística|logistica|armazen|transporte|frete|supply|curva abc|peps|ueps|ponto de pedido|modal|carga/.test(t)) {
+    if (/estoque|logística|logistica|armazen|transporte|frete|supply|curva abc|peps|ueps|ponto de pedido|modal|carga|expedição|expedicao|separação|separacao/.test(t)) {
       return "LOGISTICA";
     }
-    if (/gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe/.test(t)) {
+    if (/gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe|planejamento estratégico|planejamento estrategico/.test(t)) {
       return "ADMINISTRACAO_CONTROLE";
     }
-    if (/porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria/.test(t)) {
+    if (/porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria|progressão|progressao|fração|fracao/.test(t)) {
       return "MATEMATICA";
     }
-    if (/oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|texto|narrador|sentido da palavra/.test(t)) {
+    if (/oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|texto|narrador|sentido da palavra|morfologia|sintaxe|pontuação|pontuacao/.test(t)) {
       return "PORTUGUES";
     }
     return "GERAL";
@@ -42,7 +45,7 @@ const AnalisadorBanca = (() => {
     if (/proporcional|razão|razao|regra de três|regra de tres|diretamente|inversamente/.test(t)) {
       modelos.push("PROPORCAO_REGRA_DE_TRES");
     }
-    if (/juros|capital|montante|parcela|amortização|amortizacao|taxa de juros|valor presente/.test(t)) {
+    if (/juros|capital|montante|parcela|amortização|amortizacao|taxa de juros|valor presente|fluxo de caixa/.test(t)) {
       modelos.push("MATEMATICA_FINANCEIRA_JUROS");
     }
     if (/média|media|mediana|moda|desvio|variância|variancia|probabilidade|estatística|estatistica/.test(t)) {
@@ -60,9 +63,12 @@ const AnalisadorBanca = (() => {
   function analisarEnunciado(enunciado, area) {
     const conectivos = detectarConectivos(enunciado);
     const modelosMat = detectarModelosMatematicos(enunciado);
-    const temNegacao = /\b(exceto|incorreto|incorreta|errado|errada|falso|falsa|não está correto|nao esta correto)\b/i.test(enunciado);
-    const temCenarioGestao = /\b(gestor|gerente|colaborador|funcionário|funcionario|equipe|setor|empresa|organização|organizacao|decisão|decisao|medida disciplinar|punição|punicao|método|metodo)\b/i.test(enunciado);
-    const temMatematica = area === "MATEMATICA" || modelosMat.some(m => m !== "CALCULO_GERAL_NUMERICO") || /\b(calcule|valor|percentual|total|quantidade|custo|preço|preco)\b/i.test(enunciado) && /\d/.test(enunciado);
+    const temNegacao = /\b(exceto|incorreto|incorreta|errado|errada|falso|falsa|não está correto|nao esta correto|não se aplica|nao se aplica)\b/i.test(enunciado);
+    const temCenarioGestao = /\b(gestor|gerente|colaborador|funcionário|funcionario|equipe|setor|empresa|organização|organizacao|decisão|decisao|medida disciplinar|punição|punicao|método|metodo|processo)\b/i.test(enunciado);
+    const temMatematica =
+      area === "MATEMATICA" ||
+      modelosMat.some(m => m !== "CALCULO_GERAL_NUMERICO") ||
+      (/\b(calcule|valor|percentual|total|quantidade|custo|preço|preco|taxa|média|media)\b/i.test(enunciado) && /\d/.test(enunciado));
 
     let tipoComando = "INTERPRETACAO_DIRETA";
     if (temNegacao) {
@@ -82,31 +88,60 @@ const AnalisadorBanca = (() => {
     };
   }
 
+  function separarAlternativas(corpo) {
+    // Tenta A até E
+    const alt5 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*?)\s+(?:E[\)\.\-]|e\))\s+(.*)$/);
+    if (alt5) {
+      return {
+        enunciado: limparTexto(alt5[1]),
+        alternativas: {
+          A: limparTexto(alt5[2]),
+          B: limparTexto(alt5[3]),
+          C: limparTexto(alt5[4]),
+          D: limparTexto(alt5[5]),
+          E: limparTexto(alt5[6])
+        }
+      };
+    }
+
+    // Tenta A até D
+    const alt4 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*)$/);
+    if (alt4) {
+      return {
+        enunciado: limparTexto(alt4[1]),
+        alternativas: {
+          A: limparTexto(alt4[2]),
+          B: limparTexto(alt4[3]),
+          C: limparTexto(alt4[4]),
+          D: limparTexto(alt4[5])
+        }
+      };
+    }
+
+    // Fallback: mantém o corpo como enunciado sem descartar a questão
+    return {
+      enunciado: limparTexto(corpo),
+      alternativas: {}
+    };
+  }
+
   function extrairQuestoes(doc) {
     const textoLimpo = limparTexto(doc.texto || "");
-    // Tenta quebrar por blocos numerados tipo "01 " ou "1 " seguidos de texto e alternativas A) ... E)
-    const regexQuestao = /(?:^|\s)(?:quest[aã]o\s*)?(\d{1,3})[\s.\)-]+(.+?)(?=(?:\s(?:quest[aã]o\s*)?\d{1,3}[\s.\)-]+)|$)/gi;
+    const regexQuestao = /(?:^|\s)(?:quest[aã]o\s*)?(\d{1,3})[\s.\)\-]+(.+?)(?=(?:\s(?:quest[aã]o\s*)?\d{1,3}[\s.\)\-]+)|$)/gi;
     const questoes = [];
+    const vistos = new Set();
     let match;
 
     while ((match = regexQuestao.exec(textoLimpo)) !== null) {
-      const numero = match[1].padStart(2, "0");
-      const corpo = match[2].trim();
+      const numRaw = Number(match[1]);
+      if (!numRaw || numRaw > 200) continue;
 
-      // Extrai alternativas A a E se existirem
-      const altMatch = corpo.match(/^(.*?)\s*\(?A[\)\.]\s*(.*?)\s*\(?B[\)\.]\s*(.*?)\s*\(?C[\)\.]\s*(.*?)\s*\(?D[\)\.]\s*(.*?)\s*\(?E[\)\.]\s*(.*)$/i);
-      if (!altMatch) continue;
+      const numero = String(numRaw).padStart(2, "0");
+      const { enunciado, alternativas } = separarAlternativas(match[2].trim());
 
-      const enunciado = limparTexto(altMatch[1]);
-      if (enunciado.length < 25) continue;
-
-      const alternativas = {
-        A: limparTexto(altMatch[2]),
-        B: limparTexto(altMatch[3]),
-        C: limparTexto(altMatch[4]),
-        D: limparTexto(altMatch[5]),
-        E: limparTexto(altMatch[6])
-      };
+      if (!enunciado || enunciado.length < 20) continue;
+      if (vistos.has(numero)) continue;
+      vistos.add(numero);
 
       const area = detectarArea(`${enunciado} ${Object.values(alternativas).join(" ")}`);
       const analiseBanca = analisarEnunciado(enunciado, area);
@@ -117,7 +152,7 @@ const AnalisadorBanca = (() => {
         orgao: doc.orgao,
         ano: doc.ano,
         arquivo_origem: doc.arquivo,
-        numero_questao: Number(numero),
+        numero_questao: numRaw,
         area,
         subtopico: "A_CLASSIFICAR_EDITAL",
         enunciado,
