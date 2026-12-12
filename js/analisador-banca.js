@@ -1,0 +1,141 @@
+// js/analisador-banca.js
+const AnalisadorBanca = (() => {
+  function limparTexto(str = "") {
+    return str.replace(/\s+/g, " ").trim();
+  }
+
+  function detectarArea(texto) {
+    const t = texto.toLowerCase();
+    if (/estoque|logística|logistica|armazen|transporte|frete|supply|curva abc|peps|ueps|ponto de pedido|modal|carga/.test(t)) {
+      return "LOGISTICA";
+    }
+    if (/gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe/.test(t)) {
+      return "ADMINISTRACAO_CONTROLE";
+    }
+    if (/porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria/.test(t)) {
+      return "MATEMATICA";
+    }
+    if (/oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|texto|narrador|sentido da palavra/.test(t)) {
+      return "PORTUGUES";
+    }
+    return "GERAL";
+  }
+
+  function detectarConectivos(texto) {
+    const lista = [
+      "exceto", "incorreto", "incorreta", "não", "nao",
+      "porém", "porem", "todavia", "entretanto", "contudo", "mas",
+      "portanto", "logo", "assim", "consequentemente",
+      "caso", "se", "desde que", "a menos que", "embora", "ainda que"
+    ];
+    const t = texto.toLowerCase();
+    return lista.filter(c => new RegExp(`\\b${c}\\b`, "i").test(t));
+  }
+
+  function detectarModelosMatematicos(texto) {
+    const modelos = [];
+    const t = texto.toLowerCase();
+
+    if (/%|porcento|por cento|desconto|acréscimo|acrescimo|taxa percentual/.test(t)) {
+      modelos.push("PORCENTAGEM_VARIACAO");
+    }
+    if (/proporcional|razão|razao|regra de três|regra de tres|diretamente|inversamente/.test(t)) {
+      modelos.push("PROPORCAO_REGRA_DE_TRES");
+    }
+    if (/juros|capital|montante|parcela|amortização|amortizacao|taxa de juros|valor presente/.test(t)) {
+      modelos.push("MATEMATICA_FINANCEIRA_JUROS");
+    }
+    if (/média|media|mediana|moda|desvio|variância|variancia|probabilidade|estatística|estatistica/.test(t)) {
+      modelos.push("ESTATISTICA_PROBABILIDADE");
+    }
+    if (/estoque|giro|lote econômico|lote economico|capacidade|tempo de ciclo|lead time/.test(t)) {
+      modelos.push("CALCULO_LOGISTICO_OPERACIONAL");
+    }
+    if (!modelos.length && /\d+/.test(t)) {
+      modelos.push("CALCULO_GERAL_NUMERICO");
+    }
+    return modelos;
+  }
+
+  function analisarEnunciado(enunciado, area) {
+    const conectivos = detectarConectivos(enunciado);
+    const modelosMat = detectarModelosMatematicos(enunciado);
+    const temNegacao = /\b(exceto|incorreto|incorreta|errado|errada|falso|falsa|não está correto|nao esta correto)\b/i.test(enunciado);
+    const temCenarioGestao = /\b(gestor|gerente|colaborador|funcionário|funcionario|equipe|setor|empresa|organização|organizacao|decisão|decisao|medida disciplinar|punição|punicao|método|metodo)\b/i.test(enunciado);
+    const temMatematica = area === "MATEMATICA" || modelosMat.some(m => m !== "CALCULO_GERAL_NUMERICO") || /\b(calcule|valor|percentual|total|quantidade|custo|preço|preco)\b/i.test(enunciado) && /\d/.test(enunciado);
+
+    let tipoComando = "INTERPRETACAO_DIRETA";
+    if (temNegacao) {
+      tipoComando = "NEGACAO_EXCETO_INCORRETO";
+    } else if (temMatematica) {
+      tipoComando = "CALCULO_OPERACAO";
+    } else if (temCenarioGestao) {
+      tipoComando = "CENARIO_GESTAO_DECISAO";
+    }
+
+    return {
+      tipo_comando: tipoComando,
+      tem_negacao: temNegacao,
+      conectivos_chave: conectivos,
+      tem_matematica: temMatematica,
+      modelos_matematicos: temMatematica ? modelosMat : []
+    };
+  }
+
+  function extrairQuestoes(doc) {
+    const textoLimpo = limparTexto(doc.texto || "");
+    // Tenta quebrar por blocos numerados tipo "01 " ou "1 " seguidos de texto e alternativas A) ... E)
+    const regexQuestao = /(?:^|\s)(?:quest[aã]o\s*)?(\d{1,3})[\s.\)-]+(.+?)(?=(?:\s(?:quest[aã]o\s*)?\d{1,3}[\s.\)-]+)|$)/gi;
+    const questoes = [];
+    let match;
+
+    while ((match = regexQuestao.exec(textoLimpo)) !== null) {
+      const numero = match[1].padStart(2, "0");
+      const corpo = match[2].trim();
+
+      // Extrai alternativas A a E se existirem
+      const altMatch = corpo.match(/^(.*?)\s*\(?A[\)\.]\s*(.*?)\s*\(?B[\)\.]\s*(.*?)\s*\(?C[\)\.]\s*(.*?)\s*\(?D[\)\.]\s*(.*?)\s*\(?E[\)\.]\s*(.*)$/i);
+      if (!altMatch) continue;
+
+      const enunciado = limparTexto(altMatch[1]);
+      if (enunciado.length < 25) continue;
+
+      const alternativas = {
+        A: limparTexto(altMatch[2]),
+        B: limparTexto(altMatch[3]),
+        C: limparTexto(altMatch[4]),
+        D: limparTexto(altMatch[5]),
+        E: limparTexto(altMatch[6])
+      };
+
+      const area = detectarArea(`${enunciado} ${Object.values(alternativas).join(" ")}`);
+      const analiseBanca = analisarEnunciado(enunciado, area);
+
+      questoes.push({
+        id_questao: `${doc.orgao}_${doc.ano}_${doc.arquivo.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12)}_Q${numero}`,
+        banca: doc.banca || "CESGRANRIO",
+        orgao: doc.orgao,
+        ano: doc.ano,
+        arquivo_origem: doc.arquivo,
+        numero_questao: Number(numero),
+        area,
+        subtopico: "A_CLASSIFICAR_EDITAL",
+        enunciado,
+        alternativas,
+        gabarito: null,
+        analise_banca: analiseBanca,
+        stats_usuario: {
+          vezes_feita: 0,
+          acertos: 0,
+          erros: 0,
+          motivo_ultimo_erro: null,
+          ultima_tentativa: null
+        }
+      });
+    }
+
+    return questoes;
+  }
+
+  return { extrairQuestoes };
+})();
