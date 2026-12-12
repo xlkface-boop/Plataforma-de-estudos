@@ -3,45 +3,64 @@ const AnalisadorBanca = (() => {
   function limparTexto(str = "") {
     return str
       .replace(/---\s*P[ÁA]GINA\s*\d+\s*---/gi, " ")
+      // Junta palavras quebradas por hífen no PDF: "or - ganizações" -> "organizações"
+      .replace(/([A-Za-zÀ-ÿ]{2,})\s*-\s+([a-zà-ÿ]{2,})/g, "$1$2")
+      .replace(/\s+([,.;:!?])/g, "$1")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function removerInstrucoesIniciais(texto) {
+    // Se houver menção clara a capa/instruções antes da primeira questão com alternativas, corta até o primeiro bloco com A) ou (A)
+    const idxCapa = texto.search(/\b(caderno de quest[õo]es|cart[ãa]o-resposta|caneta esferogr[áa]fica|instru[çc][õo]es gerais)\b/i);
+    if (idxCapa !== -1) {
+      const aposCapa = texto.slice(idxCapa);
+      const matchPrimeiraQuestaoReal = aposCapa.match(/(?:^|\s)(?:quest[aã]o\s*)?0?1[\s.\)\-]+(.{40,}?[\(\[]?A[\)\]]\s+.+?[\(\[]?B[\)\]]\s+.+?[\(\[]?C[\)\]]\s+.+?[\(\[]?D[\)\]]\s+.+?[\(\[]?E[\)\]]\s+.+?)(?=(?:\s(?:quest[aã]o\s*)?0?2[\s.\)\-]+)|$)/i);
+      if (matchPrimeiraQuestaoReal) {
+        const posQ1 = idxCapa + matchPrimeiraQuestaoReal.index;
+        return texto.slice(posQ1);
+      }
+    }
+    return texto;
+  }
+
+  function ehFalsoPositivoInstrucao(enunciado, alternativas) {
+    const temAlternativas = Object.keys(alternativas).length >= 4;
+    if (temAlternativas) return false;
+
+    return /\b(caderno de quest[õo]es|cart[ãa]o-resposta|caneta esferogr[áa]fica|fiscal|assinatura do candidato|dura[çc][ãa]o da prova|folha de respostas)\b/i.test(enunciado);
   }
 
   function detectarArea(texto) {
     const t = texto.toLowerCase();
 
-    // Inglês (textos/questões em inglês ou referência explícita a língua inglesa)
     if (
-      /\b(língua inglesa|idioma inglês|inglês|english|the |and |of |to |in |for |with |that |from |which |according to the text|the author|paragraph)\b/.test(t) &&
+      /\b(língua inglesa|idioma inglês|inglês|english|according to the text|the author|paragraph|which of the following)\b/.test(t) &&
       !/\b(língua portuguesa|olavo bilac|soneto|crase|sujeito|predicado)\b/.test(t)
     ) {
       return "INGLES";
     }
 
-    // Português
     if (
-      /\b(língua portuguesa|português|portugues|texto|soneto|poema|verso|estrofe|autor|narrador|palavra|expressão|expressao|sentido|significado|oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|coerência|coerencia|pronome|verbo|conjunção|conjuncao|preposição|preposicao|advérbio|adverbio|pontuação|pontuacao|trecho|leitura)\b/.test(t)
+      /\b(língua portuguesa|português|portugues|texto|soneto|poema|verso|estrofe|autor|narrador|palavra|expressão|expressao|sentido|significado|oração|oracao|sujeito|predicado|vírgula|virgula|crase|concordância|concordancia|regência|regencia|coesão|coesao|coerência|coerencia|pronome|verbo|conjunção|conjuncao|preposição|preposicao|advérbio|adverbio|pontuação|pontuacao|trecho|leitura|redação|redacao)\b/.test(t)
     ) {
       return "PORTUGUES";
     }
 
-    // Logística
     if (
-      /\b(estoque|logística|logistica|armazen|armazenagem|transporte|frete|supply|curva abc|peps|ueps|fifo|lifo|ponto de pedido|modal|carga|expedição|expedicao|separação|separacao|inventário|inventario|avaria|shelf)\b/.test(t)
+      /\b(estoque|logística|logistica|armazen|armazenagem|transporte|frete|supply|curva abc|peps|ueps|fifo|lifo|ponto de pedido|modal|carga|expedição|expedicao|separação|separacao|inventário|inventario|avaria|shelf|lead time|picking|packing)\b/.test(t)
     ) {
       return "LOGISTICA";
     }
 
-    // Administração e Controle
     if (
-      /\b(gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe|planejamento|estratégico|estrategico|swot|bsc|fluxograma|qualidade|compliance)\b/.test(t)
+      /\b(gestão|gestao|administra|controle|auditoria|orçamento|orcamento|governança|governanca|indicador|processo|liderança|lideranca|punic|disciplin|colaborador|equipe|setor|empresa|organização|organizacao|públicos de interesse|stakeholder|decisão|decisao|planejamento|estratégico|estrategico|marketing|mercado|swot|bsc|fluxograma|qualidade|compliance)\b/.test(t)
     ) {
       return "ADMINISTRACAO_CONTROLE";
     }
 
-    // Matemática
     if (
-      /\b(porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria|progressão|progressao|fração|fracao|raiz|log)\b/.test(t)
+      /\b(porcentagem|%|juros|razão|razao|proporção|proporcao|média|media|probabilidade|equação|equacao|função|funcao|logaritmo|matriz|combinatória|combinatoria|progressão|progressao|fração|fracao|raiz|estatística|estatistica)\b/.test(t)
     ) {
       return "MATEMATICA";
     }
@@ -79,7 +98,7 @@ const AnalisadorBanca = (() => {
     if (/estoque|giro|lote econômico|lote economico|capacidade|tempo de ciclo|lead time/.test(t)) {
       modelos.push("CALCULO_LOGISTICO_OPERACIONAL");
     }
-    if (!modelos.length && /\d+/.test(t)) {
+    if (!modelos.length && /\b(calcule|valor|percentual|total|quantidade|custo|preço|preco|taxa)\b/i.test(t) && /\d/.test(t)) {
       modelos.push("CALCULO_GERAL_NUMERICO");
     }
     return modelos;
@@ -88,8 +107,8 @@ const AnalisadorBanca = (() => {
   function analisarEnunciado(enunciado, area) {
     const conectivos = detectarConectivos(enunciado);
     const modelosMat = detectarModelosMatematicos(enunciado);
-    const temNegacao = /\b(exceto|incorreto|incorreta|errado|errada|falso|falsa|não está correto|nao esta correto|não se aplica|nao se aplica)\b/i.test(enunciado);
-    const temCenarioGestao = /\b(gestor|gerente|colaborador|funcionário|funcionario|equipe|setor|empresa|organização|organizacao|decisão|decisao|medida disciplinar|punição|punicao|método|metodo|processo)\b/i.test(enunciado);
+    const temNegacao = /\b(exceto|incorreto|incorreta|errado|errada|falso|falsa|não está correto|nao esta correto|não se aplica|nao se aplica|não fazem parte|nao fazem parte)\b/i.test(enunciado);
+    const temCenarioGestao = /\b(gestor|gerente|diretor|colaborador|funcionário|funcionario|equipe|setor|empresa|organização|organizacao|decisão|decisao|medida disciplinar|punição|punicao|método|metodo|processo|marketing)\b/i.test(enunciado);
     const temMatematica =
       area === "MATEMATICA" ||
       modelosMat.some(m => m !== "CALCULO_GERAL_NUMERICO") ||
@@ -114,29 +133,30 @@ const AnalisadorBanca = (() => {
   }
 
   function separarAlternativas(corpo) {
-    const alt5 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*?)\s+(?:E[\)\.\-]|e\))\s+(.*)$/);
+    // Suporta A) ... E) e (A) ... (E) e A. ... E.
+    const alt5 = corpo.match(/^(.*?)\s+[\(\[]?([Aa])[\)\.\]]\s+(.*?)\s+[\(\[]?([Bb])[\)\.\]]\s+(.*?)\s+[\(\[]?([Cc])[\)\.\]]\s+(.*?)\s+[\(\[]?([Dd])[\)\.\]]\s+(.*?)\s+[\(\[]?([Ee])[\)\.\]]\s+(.*)$/);
     if (alt5) {
       return {
         enunciado: limparTexto(alt5[1]),
         alternativas: {
-          A: limparTexto(alt5[2]),
-          B: limparTexto(alt5[3]),
-          C: limparTexto(alt5[4]),
-          D: limparTexto(alt5[5]),
-          E: limparTexto(alt5[6])
+          A: limparTexto(alt5[3]),
+          B: limparTexto(alt5[5]),
+          C: limparTexto(alt5[7]),
+          D: limparTexto(alt5[9]),
+          E: limparTexto(alt5[11])
         }
       };
     }
 
-    const alt4 = corpo.match(/^(.*?)\s+(?:A[\)\.\-]|a\))\s+(.*?)\s+(?:B[\)\.\-]|b\))\s+(.*?)\s+(?:C[\)\.\-]|c\))\s+(.*?)\s+(?:D[\)\.\-]|d\))\s+(.*)$/);
+    const alt4 = corpo.match(/^(.*?)\s+[\(\[]?([Aa])[\)\.\]]\s+(.*?)\s+[\(\[]?([Bb])[\)\.\]]\s+(.*?)\s+[\(\[]?([Cc])[\)\.\]]\s+(.*?)\s+[\(\[]?([Dd])[\)\.\]]\s+(.*)$/);
     if (alt4) {
       return {
         enunciado: limparTexto(alt4[1]),
         alternativas: {
-          A: limparTexto(alt4[2]),
-          B: limparTexto(alt4[3]),
-          C: limparTexto(alt4[4]),
-          D: limparTexto(alt4[5])
+          A: limparTexto(alt4[3]),
+          B: limparTexto(alt4[5]),
+          C: limparTexto(alt4[7]),
+          D: limparTexto(alt4[9])
         }
       };
     }
@@ -148,20 +168,22 @@ const AnalisadorBanca = (() => {
   }
 
   function extrairQuestoes(doc) {
-    const textoLimpo = limparTexto(doc.texto || "");
+    const textoBruto = limparTexto(doc.texto || "");
+    const textoSemCapa = removerInstrucoesIniciais(textoBruto);
     const regexQuestao = /(?:^|\s)(?:quest[aã]o\s*)?(\d{1,3})[\s.\)\-]+(.+?)(?=(?:\s(?:quest[aã]o\s*)?\d{1,3}[\s.\)\-]+)|$)/gi;
     const questoes = [];
     const vistos = new Set();
     let match;
 
-    while ((match = regexQuestao.exec(textoLimpo)) !== null) {
+    while ((match = regexQuestao.exec(textoSemCapa)) !== null) {
       const numRaw = Number(match[1]);
-      if (!numRaw || numRaw > 200) continue;
+      if (!numRaw || numRaw > 120) continue;
 
       const numero = String(numRaw).padStart(2, "0");
       const { enunciado, alternativas } = separarAlternativas(match[2].trim());
 
-      if (!enunciado || enunciado.length < 20) continue;
+      if (!enunciado || enunciado.length < 25) continue;
+      if (ehFalsoPositivoInstrucao(enunciado, alternativas)) continue;
       if (vistos.has(numero)) continue;
       vistos.add(numero);
 
