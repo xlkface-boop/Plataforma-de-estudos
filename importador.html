@@ -265,6 +265,14 @@
           }
 
           totalDocsProva++;
+
+          const antigasSnap = await db.collection("questoes")
+            .where("arquivo_origem", "==", dados.arquivo)
+            .get();
+          for (const ant of antigasSnap.docs) {
+            await ant.ref.delete();
+          }
+
           const questoes = AnalisadorBanca.extrairQuestoes(dados);
           for (const q of questoes) {
             await db.collection("questoes").doc(q.id_questao).set(q, { merge: true });
