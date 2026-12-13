@@ -23,7 +23,6 @@ const AnalisadorBanca = (() => {
   function detectarArea(texto) {
     const t = texto.toLowerCase();
 
-    // Se tem estrutura/perguntas típicas de prova de Inglês e não é questão de gramática/literatura em Português
     const pistasIngles = (t.match(/\b(the|and|of|to|in|for|with|that|from|which|according to|paragraph|author|text|word|refers to|means|correct)\b/g) || []).length;
     const temPortuguesExpl = /\b(língua portuguesa|português|portugues|olavo bilac|soneto|crase|sujeito|predicado|vírgula|virgula|concordância|concordancia|regência|regencia)\b/.test(t);
 
@@ -70,7 +69,6 @@ const AnalisadorBanca = (() => {
   }
 
   function detectarModelosMatematicos(enunciado, area) {
-    // Em questões de Inglês ou Português, não marca modelo matemático salvo comando explícito de cálculo
     if (area === "INGLES" || area === "PORTUGUES") {
       return [];
     }
@@ -126,7 +124,7 @@ const AnalisadorBanca = (() => {
       tem_negacao: temNegacao,
       conectivos_chave: conectivos,
       tem_matematica: temMatematica,
-      modelos_matematicos: modelosMat
+      modelos_matematicos: temMatematica ? modelosMat : []
     };
   }
 
