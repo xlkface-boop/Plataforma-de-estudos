@@ -1,1 +1,584 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treino Diário & Caderno de Erros</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    .menu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+    .menu a {
+      text-decoration: none;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .menu a:hover, .menu a.ativo {
+      background: #2563eb;
+      color: #fff;
+    }
+    .container {
+      max-width: 960px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #f8fafc; }
+    .sub { color: #94a3b8; font-size: 14px; margin: 0 0 18px; }
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    select, button {
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    button {
+      background: #2563eb;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    button.verde { background: #059669; }
+    button.verde:hover { background: #047857; }
+    button.neutro { background: #334155; }
+    button.neutro:hover { background: #475569; }
+    .card-questao {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tag {
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .enunciado {
+      font-size: 16px;
+      color: #f8fafc;
+      margin: 10px 0 18px;
+      white-space: pre-line;
+    }
+    .alternativas {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .alt-btn {
+      width: 100%;
+      text-align: left;
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .alt-btn:hover { border-color: #60a5fa; background: #132038; }
+    .alt-btn.selecionada { border-color: #2563eb; background: #172554; }
+    .alt-btn.correta { border-color: #16a34a; background: #14532d; color: #dcfce7; }
+    .alt-btn.errada { border-color: #dc2626; background: #450a0a; color: #fee2e2; }
+    .feedback {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      display: none;
+    }
+    .motivo-box {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .barra-rodape {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #334155;
+    }
+    .status-msg { font-size: 13px; color: #93c5fd; margin-bottom: 10px; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+</head>
+<body>
+  <nav class="menu">
+    <a href="./index.html">Meu Cronograma</a>
+    <a href="./treino.html" class="ativo">Treino Diário</a>
+    <a href="./dashboard.html">Desempenho & Meta</a>
+    <a href="./importador.html">Importador de PDFs</a>
+  </nav>
+
+  <main class="container">
+    <h1>Treino Diário & Caderno de Erros</h1>
+    <p class="sub">Resolva por matéria, veja onde mora a armadilha e registre o motivo do erro para evoluir no dashboard.</p>
+    <p id="statusMsg" class="status-msg">Carregando questões...</p>
+
+    <section class="filtros">
+      <select id="filtroArea">
+        <option value="TODAS">Todas as Matérias</option>
+        <option value="LOGISTICA">Logística</option>
+        <option value="ADMINISTRACAO_CONTROLE">Administração e Controle</option>
+        <option value="LEGISLACOES">Legislações</option>
+        <option value="MATEMATICA">Matemática</option>
+        <option value="PORTUGUES">Português</option>
+        <option value="INGLES">Inglês</option>
+      </select>
+
+      <select id="filtroModo">
+        <option value="TODAS">Todas as Questões</option>
+        <option value="ERROS">Caderno de Erros (Só o que errei)</option>
+      </select>
+
+      <select id="filtroFonte">
+        <option value="MISTO">Questões Base + Importadas</option>
+        <option value="BASE">Apenas Questões Base (Com Gabarito)</option>
+        <option value="FIRESTORE">Apenas Importadas (Firestore)</option>
+      </select>
+
+      <button id="btnAplicarFiltro">Filtrar</button>
+    </section>
+
+    <section class="card-questao" id="areaQuestao">
+      <p style="color:#94a3b8;">Preparando bateria...</p>
+    </section>
+  </main>
+
+  <script>
+    const QUESTOES_BASE = [
+      {
+        id: "BASE_LOG_01",
+        area: "LOGISTICA",
+        tema: "Estoques / Ponto de Pedido",
+        enunciado: "Em um almoxarifado, o consumo médio diário de um item é de 40 unidades e o lead time de reposição do fornecedor é de 6 dias, sem estoque de segurança. Qual é o Ponto de Pedido (PP)?",
+        alternativas: {
+          A: "120 unidades",
+          B: "160 unidades",
+          C: "240 unidades",
+          D: "300 unidades",
+          E: "400 unidades"
+        },
+        gabarito: "C",
+        comentario: "Conta direta: PP = Consumo médio × Lead time = 40 × 6 = 240 unidades. Atenção apenas para não confundir com estoque mínimo/segurança quando o enunciado não pede."
+      },
+      {
+        id: "BASE_LOG_02",
+        area: "LOGISTICA",
+        tema: "Curva ABC / Estoques",
+        enunciado: "Na classificação ABC de estoques, os itens da classe A caracterizam-se, em regra, por:",
+        alternativas: {
+          A: "Grande quantidade física e baixíssimo valor financeiro acumulado",
+          B: "Menor parcela de itens em quantidade, porém alta representatividade no valor financeiro",
+          C: "Itens obsoletos ou com validade vencida no recebimento",
+          D: "Materiais de consumo imediato sem controle de inventário",
+          E: "Itens comprados exclusivamente por cotação eletrônica simplificada"
+        },
+        gabarito: "B",
+        comentario: "Princípio de Pareto (80/20): poucos itens (geralmente em menor quantidade) concentram a maior parte do valor financeiro."
+      },
+      {
+        id: "BASE_ADM_01",
+        area: "ADMINISTRACAO_CONTROLE",
+        tema: "Indicadores / Gestão",
+        enunciado: "Ao avaliar uma operação logística, um gestor verifica que o processo cumpriu exatamente o plano previsto e os padrões técnicos estabelecidos, mas não gerou o resultado esperado de redução de custo total ao cliente. Essa distinção refere-se, respectivamente, a:",
+        alternativas: {
+          A: "Eficiência e eficácia",
+          B: "Eficácia e economicidade",
+          C: "Legalidade e impessoalidade",
+          D: "Produtividade e liquidez",
+          E: "Centralização e descentralização"
+        },
+        gabarito: "A",
+        comentario: "Eficiência = fazer certo / cumprir o método e recursos previstos. Eficácia = atingir o resultado / objetivo esperado."
+      },
+      {
+        id: "BASE_LEG_01",
+        area: "LEGISLACOES",
+        tema: "Lei das Estatais (Lei 13.303/2016)",
+        enunciado: "De acordo com a Lei nº 13.303/2016 (Estatuto Jurídico da Empresa Pública, da Sociedade de Economia Mista e de suas Subsidiárias), a realização de operações em conformidade com o paradigma de atuação do setor privado é um elemento ligado:",
+        alternativas: {
+          A: "À dispensa de qualquer controle interno ou auditoria",
+          B: "À função social da empresa estatal e ao regime de exploração de atividade econômica",
+          C: "À substituição integral da transparência por sigilo absoluto",
+          D: "À proibição de parcerias ou negócios com outras empresas",
+          E: "À isenção de deveres de integridade e conformidade"
+        },
+        gabarito: "B",
+        comentario: "A Lei 13.303/2016 harmoniza a função social/interesse público com a realidade concorrencial e de governança das estatais."
+      },
+      {
+        id: "BASE_LEG_02",
+        area: "LEGISLACOES",
+        tema: "LGPD (Lei 13.709/2018)",
+        enunciado: "Nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018), o tratamento de dados pessoais deve observar princípios como a finalidade e a adequação. O princípio da adequação exige que o tratamento seja:",
+        alternativas: {
+          A: "Compatível com as finalidades informadas ao titular, de acordo com o contexto do tratamento",
+          B: "Restrito a dados anonimizados em qualquer hipótese",
+          C: "Público e irrestrito na internet sem necessidade de base legal",
+          D: "Limitado exclusivamente a órgãos policiais",
+          E: "Renovado diariamente mediante novo pagamento de taxa"
+        },
+        gabarito: "A",
+        comentario: "Finalidade = propósito legítimo, específico e informado. Adequação = compatibilidade do tratamento com a finalidade informada ao titular."
+      },
+      {
+        id: "BASE_MAT_01",
+        area: "MATEMATICA",
+        tema: "Porcentagem / Variação",
+        enunciado: "Um produto custava R$ 200,00. Teve um aumento de 20% e, em seguida, um desconto de 10% sobre o novo preço. Qual é o preço final do produto?",
+        alternativas: {
+          A: "R$ 216,00",
+          B: "R$ 220,00",
+          C: "R$ 224,00",
+          D: "R$ 230,00",
+          E: "R$ 240,00"
+        },
+        gabarito: "A",
+        comentario: "Pegadinha clássica de percentuais sucessivos: 200 × 1,20 = R$ 240,00. Depois, 10% de desconto sobre 240: 240 × 0,90 = R$ 216,00 (não é simplesmente somar 20% - 10% = +10%)."
+      },
+      {
+        id: "BASE_PORT_01",
+        area: "PORTUGUES",
+        tema: "Conectivos / Argumentação",
+        enunciado: "Na frase 'O planejamento foi bem estruturado; todavia, falhas na execução comprometeram o prazo', o conectivo 'todavia' expressa ideia de:",
+        alternativas: {
+          A: "Conclusão",
+          B: "Adição",
+          C: "Oposição / ressalva",
+          D: "Finalidade",
+          E: "Comparação"
+        },
+        gabarito: "C",
+        comentario: "'Todavia' pertence ao grupo das adversativas (assim como mas, porém, contudo, entretanto), indicando quebra de expectativa ou oposição."
+      },
+      {
+        id: "BASE_ING_01",
+        area: "INGLES",
+        tema: "Leitura / Vocabulário Técnico",
+        enunciado: "In the sentence 'Supply chain resilience requires timely risk assessment and clear communication across teams', the word 'timely' best means:",
+        alternativas: {
+          A: "Expensive",
+          B: "Delayed",
+          C: "Timely / done at the right time",
+          D: "Optional",
+          E: "Secret"
+        },
+        gabarito: "C",
+        comentario: "'Timely' significa oportuno / no tempo certo / tempestivo (não confundir com 'time' isolado como hora/tempo)."
+      }
+    ];
+
+    const NOMES_AREA = {
+      LOGISTICA: "Logística",
+      ADMINISTRACAO_CONTROLE: "Administração e Controle",
+      LEGISLACOES: "Legislações",
+      MATEMATICA: "Matemática",
+      PORTUGUES: "Português",
+      INGLES: "Inglês"
+    };
+
+    const LOCAL_STATS_KEY = "desempenho_manual_petrobras_v1";
+    const ERROS_IDS_KEY = "caderno_erros_ids_v1";
+
+    let filaQuestoes = [];
+    let indiceAtual = 0;
+    let alternativaEscolhida = null;
+
+    function carregarErrosIds() {
+      try {
+        return JSON.parse(localStorage.getItem(ERROS_IDS_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function salvarErroId(id, acertou) {
+      const lista = new Set(carregarErrosIds());
+      if (acertou) {
+        lista.delete(id);
+      } else {
+        lista.add(id);
+      }
+      localStorage.setItem(ERROS_IDS_KEY, JSON.stringify([...lista]));
+    }
+
+    function atualizarPlacarLocal(area, acertou, motivoErro = null) {
+      let data;
+      try {
+        data = JSON.parse(localStorage.getItem(LOCAL_STATS_KEY)) || { materias: {}, motivos: {} };
+      } catch {
+        data = { materias: {}, motivos: {} };
+      }
+
+      const keyArea = NOMES_AREA[area] ? area : "ADMINISTRACAO_CONTROLE";
+      data.materias[keyArea] = data.materias[keyArea] || { feitas: 0, acertos: 0 };
+      data.materias[keyArea].feitas += 1;
+      if (acertou) {
+        data.materias[keyArea].acertos += 1;
+      } else if (motivoErro) {
+        data.motivos[motivoErro] = (data.motivos[motivoErro] || 0) + 1;
+      }
+
+      localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(data));
+    }
+
+    async function montarFila() {
+      const statusEl = document.getElementById("statusMsg");
+      const areaFiltro = document.getElementById("filtroArea").value;
+      const modoFiltro = document.getElementById("filtroModo").value;
+      const fonteFiltro = document.getElementById("filtroFonte").value;
+      const errosIds = new Set(carregarErrosIds());
+
+      let combinadas = QUESTOES_BASE.map(q => ({ ...q, origem: "BASE" }));
+
+      if (fonteFiltro !== "BASE" && typeof db !== "undefined") {
+        try {
+          const snap = await db.collection("questoes").limit(60).get();
+          snap.forEach(doc => {
+            const d = doc.data();
+            const alts = d.alternativas || {};
+            if (d.enunciado && Object.keys(alts).length >= 2) {
+              combinadas.push({
+                id: d.id_questao || doc.id,
+                area: NOMES_AREA[d.area] ? d.area : "ADMINISTRACAO_CONTROLE",
+                tema: d.subtopico || "Questão Importada",
+                enunciado: d.enunciado,
+                alternativas: alts,
+                gabarito: d.gabarito || null,
+                comentario: "Analise o comando da banca, conectivos e dados antes de fechar a alternativa.",
+                origem: "FIRESTORE"
+              });
+            }
+          });
+        } catch {
+          // segue com questões base se o Firestore não estiver acessível
+        }
+      }
+
+      if (fonteFiltro === "FIRESTORE") {
+        combinadas = combinadas.filter(q => q.origem === "FIRESTORE");
+      }
+
+      if (areaFiltro !== "TODAS") {
+        combinadas = combinadas.filter(q => q.area === areaFiltro);
+      }
+
+      if (modoFiltro === "ERROS") {
+        combinadas = combinadas.filter(q => errosIds.has(q.id));
+      }
+
+      filaQuestoes = combinadas;
+      indiceAtual = 0;
+      alternativaEscolhida = null;
+
+      statusEl.textContent = `${filaQuestoes.length} questão(ões) disponível(is) neste filtro.`;
+      renderizarQuestao();
+    }
+
+    function renderizarQuestao() {
+      const container = document.getElementById("areaQuestao");
+      alternativaEscolhida = null;
+
+      if (!filaQuestoes.length) {
+        container.innerHTML = `
+          <p style="color:#94a3b8; margin:0;">Nenhuma questão encontrada para esse filtro. Se escolheu Caderno de Erros, ainda não há erros salvos nesse filtro.</p>
+        `;
+        return;
+      }
+
+      const q = filaQuestoes[indiceAtual];
+      const letras = ["A", "B", "C", "D", "E"].filter(l => q.alternativas && q.alternativas[l]);
+
+      container.innerHTML = `
+        <div class="tags">
+          <span class="tag">${NOMES_AREA[q.area] || q.area}</span>
+          <span class="tag">${q.tema}</span>
+          <span class="tag">Questão ${indiceAtual + 1} de ${filaQuestoes.length}</span>
+        </div>
+
+        <div class="enunciado">${q.enunciado}</div>
+
+        <div class="alternativas" id="listaAlts">
+          ${letras.map(l => `
+            <button type="button" class="alt-btn" data-letra="${l}">
+              <strong>${l})</strong> ${q.alternativas[l]}
+            </button>
+          `).join("")}
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="verde" id="btnResponder">Confirmar Resposta</button>
+        </div>
+
+        <div class="feedback" id="boxFeedback"></div>
+
+        <div class="barra-rodape">
+          <button type="button" class="neutro" id="btnAnterior">Anterior</button>
+          <button type="button" id="btnProxima">Próxima Questão</button>
+        </div>
+      `;
+
+      container.querySelectorAll(".alt-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".alt-btn").forEach(b => b.classList.remove("selecionada"));
+          btn.classList.add("selecionada");
+          alternativaEscolhida = btn.dataset.letra;
+        });
+      });
+
+      document.getElementById("btnResponder").addEventListener("click", () => confirmarResposta(q));
+      document.getElementById("btnAnterior").addEventListener("click", () => {
+        if (indiceAtual > 0) {
+          indiceAtual--;
+          renderizarQuestao();
+        }
+      });
+      document.getElementById("btnProxima").addEventListener("click", () => {
+        if (indiceAtual < filaQuestoes.length - 1) {
+          indiceAtual++;
+          renderizarQuestao();
+        } else {
+          indiceAtual = 0;
+          renderizarQuestao();
+        }
+      });
+    }
+
+    function confirmarResposta(q) {
+      if (!alternativaEscolhida) {
+        alert("Escolha uma alternativa antes de confirmar.");
+        return;
+      }
+
+      const box = document.getElementById("boxFeedback");
+      const btns = document.querySelectorAll(".alt-btn");
+
+      if (q.gabarito) {
+        const acertou = alternativaEscolhida === q.gabarito;
+        btns.forEach(b => {
+          if (b.dataset.letra === q.gabarito) b.classList.add("correta");
+          else if (b.dataset.letra === alternativaEscolhida && !acertou) b.classList.add("errada");
+        });
+
+        salvarErroId(q.id, acertou);
+
+        if (acertou) {
+          atualizarPlacarLocal(q.area, true, null);
+          box.style.display = "block";
+          box.innerHTML = `
+            <strong style="color:#4ade80;">Acertou!</strong> Gabarito: <strong>${q.gabarito}</strong><br/>
+            <p style="margin:8px 0 0; font-size:13px; color:#cbd5e1;">${q.comentario}</p>
+            <p style="margin:8px 0 0; font-size:12px; color:#93c5fd;">Placar atualizado automaticamente no Dashboard.</p>
+          `;
+        } else {
+          box.style.display = "block";
+          box.innerHTML = `
+            <strong style="color:#f87171;">Errou!</strong> Você marcou <strong>${alternativaEscolhida}</strong>, gabarito: <strong>${q.gabarito}</strong><br/>
+            <p style="margin:8px 0 0; font-size:13px; color:#cbd5e1;">${q.comentario}</p>
+            <div class="motivo-box">
+              <label style="font-size:13px; color:#cbd5e1;">Por que você errou?</label>
+              <select id="selectMotivoErro">
+                <option value="CONTA_CALCULO">Erro de Conta / Cálculo</option>
+                <option value="PEGADINHA_LEITURA">Leitura / Comando (Exceto / Não)</option>
+                <option value="FALTA_CONTEUDO">Falta de Conteúdo</option>
+                <option value="PRESSA">Pressa / Desatenção</option>
+              </select>
+              <button type="button" id="btnSalvarErro">Salvar no Caderno de Erros</button>
+            </div>
+          `;
+
+          document.getElementById("btnSalvarErro").addEventListener("click", (ev) => {
+            const motivo = document.getElementById("selectMotivoErro").value;
+            atualizarPlacarLocal(q.area, false, motivo);
+            ev.target.disabled = true;
+            ev.target.textContent = "Salvo!";
+          });
+        }
+      } else {
+        // Questão importada sem gabarito cadastrado no banco: autoavaliação rápida
+        box.style.display = "block";
+        box.innerHTML = `
+          <strong style="color:#93c5fd;">Autoavaliação da questão (${alternativaEscolhida})</strong><br/>
+          <p style="margin:8px 0 0; font-size:13px; color:#cbd5e1;">${q.comentario}</p>
+          <div class="motivo-box">
+            <button type="button" class="verde" id="btnAutoAcerto">Marcar como Acerto</button>
+            <select id="selectMotivoAutoErro">
+              <option value="CONTA_CALCULO">Erro de Conta / Cálculo</option>
+              <option value="PEGADINHA_LEITURA">Leitura / Comando (Exceto / Não)</option>
+              <option value="FALTA_CONTEUDO">Falta de Conteúdo</option>
+              <option value="PRESSA">Pressa / Desatenção</option>
+            </select>
+            <button type="button" style="background:#dc2626;" id="btnAutoErro">Marcar como Erro</button>
+          </div>
+        `;
+
+        document.getElementById("btnAutoAcerto").addEventListener("click", () => {
+          salvarErroId(q.id, true);
+          atualizarPlacarLocal(q.area, true, null);
+          box.innerHTML += `<p style="color:#4ade80; font-size:12px; margin-top:8px;">Acerto registrado!</p>`;
+        });
+
+        document.getElementById("btnAutoErro").addEventListener("click", () => {
+          const motivo = document.getElementById("selectMotivoAutoErro").value;
+          salvarErroId(q.id, false);
+          atualizarPlacarLocal(q.area, false, motivo);
+          box.innerHTML += `<p style="color:#f87171; font-size:12px; margin-top:8px;">Erro registrado no Caderno de Erros!</p>`;
+        });
+      }
+    }
+
+    document.getElementById("btnAplicarFiltro").addEventListener("click", montarFila);
+    montarFila();
+  </script>
+</body>
+</html>
