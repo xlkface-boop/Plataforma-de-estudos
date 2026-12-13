@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Plataforma de Estudos — Início</title>
+  <title>Plano de Guerra — Petrobras / Cesgranrio</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -34,38 +34,138 @@
       color: #fff;
     }
     .container {
-      max-width: 820px;
-      margin: 32px auto;
+      max-width: 1040px;
+      margin: 28px auto;
       padding: 0 20px;
     }
-    .card {
-      background: #1e293b;
+    .hero {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
       border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; color: #f8fafc; }
+    .hero p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
       margin-top: 16px;
+    }
+    select, input[type="number"] {
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
     }
     button {
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 10px 18px;
+      padding: 10px 16px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
     button:hover { background: #1d4ed8; }
-    pre {
-      background: #0b1120;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 14px;
-      overflow: auto;
-      font-size: 13px;
-      color: #93c5fd;
-      margin-top: 14px;
+    button.secundario { background: #059669; }
+    button.secundario:hover { background: #047857; }
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
     }
+    .kpi {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { font-size: 13px; color: #94a3b8; }
+    .kpi .valor { font-size: 24px; font-weight: 700; color: #93c5fd; margin-top: 4px; }
+    .card-hoje {
+      margin-top: 18px;
+      background: #1e293b;
+      border: 2px solid #2563eb;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .badge-hoje {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .grade-semana {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .dia-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .dia-card.hoje {
+      border-color: #3b82f6;
+      background: #172554;
+    }
+    .dia-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+    }
+    .dia-nome { font-weight: 700; font-size: 16px; }
+    .dia-tempo { font-size: 12px; color: #93c5fd; }
+    .tarefa {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #334155;
+      font-size: 14px;
+    }
+    .tarefa:last-child { border-bottom: none; }
+    .tarefa input[type="checkbox"] {
+      margin-top: 4px;
+      width: 17px;
+      height: 17px;
+      accent-color: #22c55e;
+      cursor: pointer;
+    }
+    .tarefa.feita span {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .guia-rapido {
+      margin-top: 22px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .guia-rapido h3 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+    .guia-rapido ul { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 14px; }
+    .guia-rapido li { margin-bottom: 6px; }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -73,41 +173,244 @@
 </head>
 <body>
   <nav class="menu">
-    <a href="./index.html" class="ativo">Início</a>
-    <a href="./importador.html">Importador de PDFs</a>
-    <a href="./dashboard.html">Dashboard</a>
+    <a href="./index.html" class="ativo">Meu Cronograma</a>
     <a href="./treino.html">Treino Diário</a>
+    <a href="./dashboard.html">Anatomia da Banca</a>
+    <a href="./importador.html">Importador de PDFs</a>
   </nav>
 
   <main class="container">
-    <h1>Plataforma de Estudos</h1>
-    <p style="color:#94a3b8; margin-top:-8px;">Foco Petrobras / Transpetro — carga única de PDFs e treino direcionado.</p>
+    <section class="hero">
+      <div>
+        <h1>Plano de Estudo — Foco Aprovação Petrobras / Cesgranrio</h1>
+        <p>Sem enrolação: abra, veja a missão de hoje, estude o bloco e marque como concluído.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="./treino.html"><button class="secundario">Ir para Questões Agora</button></a>
+      </div>
+    </section>
 
-    <section class="card">
-      <h2 style="margin-top:0; font-size:18px;">Status da Conexão (Firestore)</h2>
-      <button id="btnTeste">Testar conexão com Firestore</button>
-      <pre id="saida">Aguardando teste...</pre>
+    <section class="controles">
+      <label style="font-size:14px; color:#cbd5e1;">Tempo líquido seg–sex (min):</label>
+      <input type="number" id="minutosSemana" value="90" min="45" max="240" step="15" style="width:90px;" />
+
+      <label style="font-size:14px; color:#cbd5e1;">Foco principal:</label>
+      <select id="focoPrincipal">
+        <option value="EQUILIBRADO">Equilibrado (Todas as Matérias)</option>
+        <option value="MATEMATICA_INTERPRETACAO">Reforço em Matemática + Comando da Banca</option>
+        <option value="ESPECIFICAS">Peso Pesado em Logística + Adm/Controle</option>
+      </select>
+
+      <button id="btnGerar">Gerar / Atualizar Semana</button>
+      <button id="btnResetarSemana" style="background:#334155;">Limpar Checks da Semana</button>
+    </section>
+
+    <section class="grid-kpis" id="kpis"></section>
+
+    <section class="card-hoje" id="blocoHoje"></section>
+
+    <h2 style="margin:24px 0 4px; font-size:18px;">Cronograma Completo da Semana</h2>
+    <p style="margin:0 0 12px; font-size:13px; color:#94a3b8;">Marque cada bloco conforme for estudando. O progresso fica salvo automaticamente.</p>
+    <section class="grade-semana" id="gradeSemana"></section>
+
+    <section class="guia-rapido">
+      <h3>Regra de Ouro antes de marcar qualquer alternativa na Cesgranrio</h3>
+      <ul>
+        <li><strong>1. Circule o verbo e a negação no comando:</strong> procure <em>EXCETO, INCORRETO, NÃO, RESPECTIVAMENTE</em> antes de ler as opções.</li>
+        <li><strong>2. Matemática sem trava:</strong> anote os dados numéricos no canto, identifique o que a pergunta quer achar e só depois faça a conta (porcentagem, regra de três, juros ou média).</li>
+        <li><strong>3. Português / Inglês:</strong> volte na linha exata citada no enunciado; a Cesgranrio cobra referência de pronome, conectivo (<em>mas, portanto, embora, caso</em>) e sentido no contexto.</li>
+      </ul>
     </section>
   </main>
 
   <script>
-    document.getElementById("btnTeste").addEventListener("click", async () => {
-      const saida = document.getElementById("saida");
-      saida.textContent = "Testando conexão...";
+    const DIAS = [
+      { id: 1, nome: "Segunda-feira", curto: "Seg" },
+      { id: 2, nome: "Terça-feira", curto: "Ter" },
+      { id: 3, nome: "Quarta-feira", curto: "Qua" },
+      { id: 4, nome: "Quinta-feira", curto: "Qui" },
+      { id: 5, nome: "Sexta-feira", curto: "Sex" },
+      { id: 6, nome: "Sábado", curto: "Sáb" },
+      { id: 0, nome: "Domingo", curto: "Dom" }
+    ];
+
+    const STORAGE_KEY = "plano_estudo_petrobras_v1";
+
+    function carregarEstado() {
       try {
-        if (typeof db === "undefined") {
-          throw new Error("Variável 'db' não encontrada. Verifique o firebase-config.js.");
-        }
-        await db.collection("teste_conexao").doc("ping").set({
-          ok: true,
-          atualizadoEm: new Date().toISOString()
-        });
-        const snap = await db.collection("teste_conexao").doc("ping").get();
-        saida.textContent = "Conectado com sucesso!\n" + JSON.stringify(snap.data(), null, 2);
-      } catch (err) {
-        saida.textContent = "Falha na conexão:\n" + (err.message || err);
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch {
+        return {};
       }
+    }
+
+    function salvarEstado(estado) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    }
+
+    function montarPlanoSemanal(minutosDiaUtil, foco) {
+      const t1 = Math.round(minutosDiaUtil * 0.45);
+      const t2 = Math.round(minutosDiaUtil * 0.35);
+      const t3 = Math.max(15, minutosDiaUtil - t1 - t2);
+
+      const extraMat = foco === "MATEMATICA_INTERPRETACAO" ? " (foco extra em montagem da conta)" : "";
+      const extraEsp = foco === "ESPECIFICAS" ? " (aprofundamento edital)" : "";
+
+      return {
+        1: {
+          tempoTotal: `${minutosDiaUtil} min`,
+          tarefas: [
+            { id: "seg-1", texto: `[${t1} min] Logística: Gestão de Estoques, Curva ABC, PEPS/UEPS e Ponto de Pedido${extraEsp}` },
+            { id: "seg-2", texto: `[${t2} min] Matemática: Porcentagem e Regra de Três — resolver 5 questões passo a passo${extraMat}` },
+            { id: "seg-3", texto: `[${t3} min] Treino ativo: 5 questões de Administração/Logística focando no comando da banca` }
+          ]
+        },
+        2: {
+          tempoTotal: `${minutosDiaUtil} min`,
+          tarefas: [
+            { id: "ter-1", texto: `[${t1} min] Administração e Controle: Planejamento Estratégico, Indicadores, Processos e Auditoria${extraEsp}` },
+            { id: "ter-2", texto: `[${t2} min] Português: Interpretação de texto + Conectivos (mas, porém, portanto, embora)` },
+            { id: "ter-3", texto: `[${t3} min] Treino ativo: 5 questões com comando de negação (EXCETO / INCORRETO)` }
+          ]
+        },
+        3: {
+          tempoTotal: `${minutosDiaUtil} min`,
+          tarefas: [
+            { id: "qua-1", texto: `[${t1} min] Matemática: Juros Simples/Compostos e Matemática Financeira Básica${extraMat}` },
+            { id: "qua-2", texto: `[${t2} min] Logística: Armazenagem, Recebimento, Expedição, Modais e Transporte${extraEsp}` },
+            { id: "qua-3", texto: `[${t3} min] Treino ativo: 5 questões numéricas anotando os dados antes de calcular` }
+          ]
+        },
+        4: {
+          tempoTotal: `${minutosDiaUtil} min`,
+          tarefas: [
+            { id: "qui-1", texto: `[${t1} min] Português: Concordância, Regência, Crase e Pontuação no estilo Cesgranrio` },
+            { id: "qui-2", texto: `[${t2} min] Administração e Controle: Gestão de Pessoas, Liderança, Decisão e Qualidade${extraEsp}` },
+            { id: "qui-3", texto: `[${t3} min] Inglês Técnico: Leitura de 1 texto curto + 5 questões de vocabulário/referência` }
+          ]
+        },
+        5: {
+          tempoTotal: `${minutosDiaUtil} min`,
+          tarefas: [
+            { id: "sex-1", texto: `[${t1} min] Matemática: Estatística Básica, Média, Razão/Proporção e Probabilidade${extraMat}` },
+            { id: "sex-2", texto: `[${t2} min] Logística + Adm: Revisão rápida de fórmulas e conceitos-chave da semana` },
+            { id: "sex-3", texto: `[${t3} min] Mini-bateria mista: 8 questões cronometradas (3 min por questão)` }
+          ]
+        },
+        6: {
+          tempoTotal: "120 min (Bloco Sábado)",
+          tarefas: [
+            { id: "sab-1", texto: "[45 min] Caderno de Erros: Refazer todas as questões erradas de segunda a sexta sem olhar resposta" },
+            { id: "sab-2", texto: "[45 min] Bateria de Questões Cesgranrio: 15 questões mistas (Logística, Adm, Matemática e Português)" },
+            { id: "sab-3", texto: "[30 min] Anotar no caderno os 3 padrões/pegadinhas que mais confundiram na semana" }
+          ]
+        },
+        0: {
+          tempoTotal: "90 min (Bloco Domingo)",
+          tarefas: [
+            { id: "dom-1", texto: "[50 min] Simulado curto: 20 questões seguidas marcando tempo e nível de certeza" },
+            { id: "dom-2", texto: "[25 min] Revisão leve dos resumos e fórmulas de Matemática e Logística" },
+            { id: "dom-3", texto: "[15 min] Ajustar o foco da próxima semana e descansar a mente" }
+          ]
+        }
+      };
+    }
+
+    function renderizar() {
+      const estado = carregarEstado();
+      const minutos = Number(estado.minutos || document.getElementById("minutosSemana").value || 90);
+      const foco = estado.foco || document.getElementById("focoPrincipal").value || "EQUILIBRADO";
+      const concluidas = estado.concluidas || {};
+
+      document.getElementById("minutosSemana").value = minutos;
+      document.getElementById("focoPrincipal").value = foco;
+
+      const plano = montarPlanoSemanal(minutos, foco);
+      const hojeId = new Date().getDay();
+
+      let totalTarefas = 0;
+      let totalFeitas = 0;
+
+      for (const dia of DIAS) {
+        for (const t of plano[dia.id].tarefas) {
+          totalTarefas++;
+          if (concluidas[t.id]) totalFeitas++;
+        }
+      }
+
+      const pct = totalTarefas ? Math.round((totalFeitas / totalTarefas) * 100) : 0;
+      const horasSemana = ((minutos * 5 + 120 + 90) / 60).toFixed(1);
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="label">Progresso da Semana</div><div class="valor">${pct}%</div></div>
+        <div class="kpi"><div class="label">Blocos Concluídos</div><div class="valor">${totalFeitas} / ${totalTarefas}</div></div>
+        <div class="kpi"><div class="label">Carga Horária Semanal</div><div class="valor">${horasSemana}h</div></div>
+        <div class="kpi"><div class="label">Meta Diária (Seg–Sex)</div><div class="valor">${minutos} min</div></div>
+      `;
+
+      // Bloco em destaque do dia de hoje
+      const diaHojeObj = DIAS.find(d => d.id === hojeId) || DIAS[0];
+      const planoHoje = plano[hojeId];
+      document.getElementById("blocoHoje").innerHTML = `
+        <span class="badge-hoje">MISSÃO DE HOJE — ${diaHojeObj.nome.toUpperCase()} (${planoHoje.tempoTotal})</span>
+        ${planoHoje.tarefas.map(t => `
+          <label class="tarefa ${concluidas[t.id] ? "feita" : ""}">
+            <input type="checkbox" data-task-id="${t.id}" ${concluidas[t.id] ? "checked" : ""} />
+            <span>${t.texto}</span>
+          </label>
+        `).join("")}
+      `;
+
+      // Grade dos 7 dias
+      document.getElementById("gradeSemana").innerHTML = DIAS.map(dia => {
+        const info = plano[dia.id];
+        const ehHoje = dia.id === hojeId;
+        return `
+          <article class="dia-card ${ehHoje ? "hoje" : ""}">
+            <div class="dia-topo">
+              <span class="dia-nome">${dia.nome} ${ehHoje ? "(Hoje)" : ""}</span>
+              <span class="dia-tempo">${info.tempoTotal}</span>
+            </div>
+            ${info.tarefas.map(t => `
+              <label class="tarefa ${concluidas[t.id] ? "feita" : ""}">
+                <input type="checkbox" data-task-id="${t.id}" ${concluidas[t.id] ? "checked" : ""} />
+                <span>${t.texto}</span>
+              </label>
+            `).join("")}
+          </article>
+        `;
+      }).join("");
+
+      document.querySelectorAll("input[data-task-id]").forEach(chk => {
+        chk.addEventListener("change", (e) => {
+          const id = e.target.dataset.taskId;
+          const novoEstado = carregarEstado();
+          novoEstado.minutos = minutos;
+          novoEstado.foco = foco;
+          novoEstado.concluidas = novoEstado.concluidas || {};
+          novoEstado.concluidas[id] = e.target.checked;
+          salvarEstado(novoEstado);
+          renderizar();
+        });
+      });
+    }
+
+    document.getElementById("btnGerar").addEventListener("click", () => {
+      const estado = carregarEstado();
+      estado.minutos = Number(document.getElementById("minutosSemana").value) || 90;
+      estado.foco = document.getElementById("focoPrincipal").value;
+      salvarEstado(estado);
+      renderizar();
     });
+
+    document.getElementById("btnResetarSemana").addEventListener("click", () => {
+      const estado = carregarEstado();
+      estado.concluidas = {};
+      salvarEstado(estado);
+      renderizar();
+    });
+
+    renderizar();
   </script>
 </body>
 </html>
