@@ -197,14 +197,14 @@
   </main>
 
   <script>
-   const NOMES_AREA = {
-  PORTUGUES: "Português",
-  INGLES: "Inglês",
-  MATEMATICA: "Matemática",
-  LOGISTICA: "Logística",
-  ADMINISTRACAO_CONTROLE: "Administração e Controle",
-  GERAL: "Não Identificada / Revisar"
-};
+    const NOMES_AREA = {
+      PORTUGUES: "Português",
+      INGLES: "Inglês",
+      MATEMATICA: "Matemática",
+      LOGISTICA: "Logística",
+      ADMINISTRACAO_CONTROLE: "Administração e Controle",
+      GERAL: "Não Identificada / Revisar"
+    };
 
     const NOMES_COMANDO = {
       NEGACAO_EXCETO_INCORRETO: "Pede o que está ERRADO / EXCETO / NÃO",
@@ -277,9 +277,6 @@
       gaveta.style.display = "block";
       gaveta.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-      gaveta.style.display = "block";
-      gaveta.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
 
     document.getElementById("btnFecharGaveta").addEventListener("click", () => {
       document.getElementById("gavetaQuestoes").style.display = "none";
@@ -319,6 +316,10 @@
     async function carregarDashboard() {
       const status = document.getElementById("status");
       try {
+        if (typeof db === "undefined") {
+          throw new Error("Objeto 'db' não inicializado. Verifique o ./firebase-config.js.");
+        }
+
         const snap = await db.collection("questoes").get();
         todasQuestoes = snap.docs.map(d => d.data());
         const total = todasQuestoes.length;
