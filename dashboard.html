@@ -106,9 +106,7 @@
       gap: 16px;
       margin-top: 18px;
     }
-    .materia-linha {
-      margin-bottom: 14px;
-    }
+    .materia-linha { margin-bottom: 14px; }
     .materia-topo {
       display: flex;
       justify-content: space-between;
@@ -145,19 +143,18 @@
 
   <main class="container">
     <h1>Calculadora de Desempenho & Meta</h1>
-    <p class="sub">Acompanhe seu aproveitamento real por matéria, descubra onde está perdendo pontos e calcule o ritmo até a prova.</p>
+    <p class="sub">Computa automaticamente seu ritmo, aproveitamento por matéria e motivos de erro conforme você estuda.</p>
     <p id="status" class="status">Sincronizando estatísticas...</p>
 
     <section class="grid-kpis" id="kpis">
       <div class="kpi"><div class="label">Aproveitamento Geral</div><div class="valor" id="kpiAproveitamento">0%</div><div class="meta-txt" id="kpiDetalheQ">0 acertos em 0 respondidas</div></div>
       <div class="kpi"><div class="label">Questões Respondidas</div><div class="valor" id="kpiRespondidas">0</div><div class="meta-txt">Base real de treino</div></div>
       <div class="kpi"><div class="label">Total de Erros</div><div class="valor" id="kpiErros">0</div><div class="meta-txt">Matéria-prima do Caderno de Erros</div></div>
-      <div class="kpi"><div class="label">Meta Sugerida Cesgranrio</div><div class="valor" id="kpiMeta">80%+</div><div class="meta-txt">Foco em consistência e conta limpa</div></div>
+      <div class="kpi"><div class="label">Meta Sugerida</div><div class="valor" id="kpiMeta">80%+</div><div class="meta-txt">Foco em consistência e conta limpa</div></div>
     </section>
 
-    <!-- Calculadora de Ritmo até a Prova -->
     <section class="card">
-      <h2>Calculadora de Ritmo até a Prova</h2>
+      <h2>Ritmo Automático até a Prova</h2>
       <div class="calc-grid">
         <div>
           <label for="semanasAteProva">Semanas até a prova</label>
@@ -171,23 +168,20 @@
           <label for="metaAproveitamento">Meta de acerto (%)</label>
           <input type="number" id="metaAproveitamento" value="80" min="50" max="100" />
         </div>
-        <div>
-          <button id="btnCalcularMeta">Calcular Ritmo</button>
-        </div>
       </div>
       <div class="resultado-calc" id="resultadoCalc"></div>
     </section>
 
-    <!-- Registro Rápido de Resultado / Simulador -->
     <section class="card">
       <h2>Registrar / Simular Resultado Rápido</h2>
-      <p style="font-size:13px; color:#94a3b8; margin:-4px 0 12px;">Use para lançar rápido o resultado de uma bateria feita fora da tela de treino e atualizar seus números na hora.</p>
+      <p style="font-size:13px; color:#94a3b8; margin:-4px 0 12px;">Ao adicionar, o placar e o cálculo de ritmo são atualizados automaticamente.</p>
       <div class="calc-grid">
         <div>
           <label for="matSim">Matéria</label>
           <select id="matSim">
             <option value="LOGISTICA">Logística</option>
             <option value="ADMINISTRACAO_CONTROLE">Administração e Controle</option>
+            <option value="LEGISLACOES">Legislações</option>
             <option value="MATEMATICA">Matemática</option>
             <option value="PORTUGUES">Português</option>
             <option value="INGLES">Inglês</option>
@@ -232,6 +226,7 @@
     const MATERIAS_ORDEM = [
       { key: "LOGISTICA", nome: "Logística" },
       { key: "ADMINISTRACAO_CONTROLE", nome: "Administração e Controle" },
+      { key: "LEGISLACOES", nome: "Legislações" },
       { key: "MATEMATICA", nome: "Matemática" },
       { key: "PORTUGUES", nome: "Português" },
       { key: "INGLES", nome: "Inglês" }
@@ -249,6 +244,7 @@
     let statsPorMateria = {
       LOGISTICA: { feitas: 0, acertos: 0 },
       ADMINISTRACAO_CONTROLE: { feitas: 0, acertos: 0 },
+      LEGISLACOES: { feitas: 0, acertos: 0 },
       MATEMATICA: { feitas: 0, acertos: 0 },
       PORTUGUES: { feitas: 0, acertos: 0 },
       INGLES: { feitas: 0, acertos: 0 }
@@ -277,6 +273,32 @@
       if (pct >= 80) return "boa";
       if (pct >= 60) return "alerta";
       return "critica";
+    }
+
+    function calcularMeta() {
+      const totalFeitas = Object.values(statsPorMateria).reduce((a, b) => a + b.feitas, 0);
+      const totalAcertos = Object.values(statsPorMateria).reduce((a, b) => a + b.acertos, 0);
+      const pctAtual = totalFeitas > 0 ? Math.round((totalAcertos / totalFeitas) * 100) : 0;
+
+      const semanas = Math.max(1, Number(document.getElementById("semanasAteProva").value) || 12);
+      const metaQ = Math.max(10, Number(document.getElementById("metaQuestoesTotais").value) || 1200);
+      const metaPct = Math.min(100, Math.max(1, Number(document.getElementById("metaAproveitamento").value) || 80));
+
+      const restantes = Math.max(0, metaQ - totalFeitas);
+      const porSemana = Math.ceil(restantes / semanas);
+      const porDia = (porSemana / 7).toFixed(1);
+      const diffPct = pctAtual - metaPct;
+
+      let diagnosticoPct = totalFeitas === 0
+        ? "Ainda não há questões respondidas — conforme você fizer questões, o ritmo e o diagnóstico se ajustam sozinhos."
+        : diffPct >= 0
+          ? `Você está ${diffPct} ponto(s) acima da sua meta de ${metaPct}%. Mantenha o ritmo e foque nos erros pontuais.`
+          : `Você está ${Math.abs(diffPct)} ponto(s) abaixo da meta de ${metaPct}%. Priorize revisar os erros antes de avançar.`;
+
+      document.getElementById("resultadoCalc").innerHTML = `
+        <strong>Ritmo necessário:</strong> fazer cerca de <strong>${porSemana} questões/semana</strong> (~<strong>${porDia} questões/dia</strong>) para bater <strong>${metaQ} questões</strong> em ${semanas} semana(s) (faltam ${restantes}).<br/>
+        <strong>Diagnóstico de acerto:</strong> ${diagnosticoPct}
+      `;
     }
 
     function renderizarTudo() {
@@ -329,29 +351,7 @@
       }).join("");
 
       document.getElementById("listaMotivos").innerHTML = motivosHtml;
-      calcularMeta(totalFeitas, pctGeral);
-    }
-
-    function calcularMeta(feitasAtuais = 0, pctAtual = 0) {
-      const semanas = Math.max(1, Number(document.getElementById("semanasAteProva").value) || 12);
-      const metaQ = Math.max(10, Number(document.getElementById("metaQuestoesTotais").value) || 1200);
-      const metaPct = Math.min(100, Math.max(1, Number(document.getElementById("metaAproveitamento").value) || 80));
-
-      const restantes = Math.max(0, metaQ - feitasAtuais);
-      const porSemana = Math.ceil(restantes / semanas);
-      const porDia = (porSemana / 7).toFixed(1);
-      const diffPct = pctAtual - metaPct;
-
-      let diagnosticoPct = feitasAtuais === 0
-        ? "Comece registrando questões no Treino Diário ou no lançamento rápido para medir sua taxa real."
-        : diffPct >= 0
-          ? `Você está ${diffPct} ponto(s) acima da sua meta de ${metaPct}%. Mantenha o ritmo e foque nos erros pontuais.`
-          : `Você está ${Math.abs(diffPct)} ponto(s) abaixo da meta de ${metaPct}%. Priorize revisar os erros antes de avançar.`;
-
-      document.getElementById("resultadoCalc").innerHTML = `
-        <strong>Ritmo necessário:</strong> fazer cerca de <strong>${porSemana} questões/semana</strong> (~<strong>${porDia} questões/dia</strong>) para bater <strong>${metaQ} questões</strong> em ${semanas} semana(s) (faltam ${restantes}).<br/>
-        <strong>Diagnóstico de acerto:</strong> ${diagnosticoPct}
-      `;
+      calcularMeta();
     }
 
     async function carregarDados() {
@@ -359,6 +359,7 @@
       statsPorMateria = {
         LOGISTICA: { feitas: 0, acertos: 0 },
         ADMINISTRACAO_CONTROLE: { feitas: 0, acertos: 0 },
+        LEGISLACOES: { feitas: 0, acertos: 0 },
         MATEMATICA: { feitas: 0, acertos: 0 },
         PORTUGUES: { feitas: 0, acertos: 0 },
         INGLES: { feitas: 0, acertos: 0 }
@@ -401,7 +402,7 @@
             }
           });
         }
-        status.textContent = "Estatísticas carregadas e prontas para análise.";
+        status.textContent = "Estatísticas carregadas e computadas automaticamente.";
       } catch (err) {
         status.textContent = "Exibindo dados locais (Firestore indisponível no momento).";
       }
@@ -409,11 +410,9 @@
       renderizarTudo();
     }
 
-    document.getElementById("btnCalcularMeta").addEventListener("click", () => {
-      const totalFeitas = Object.values(statsPorMateria).reduce((a, b) => a + b.feitas, 0);
-      const totalAcertos = Object.values(statsPorMateria).reduce((a, b) => a + b.acertos, 0);
-      const pct = totalFeitas > 0 ? Math.round((totalAcertos / totalFeitas) * 100) : 0;
-      calcularMeta(totalFeitas, pct);
+    ["semanasAteProva", "metaQuestoesTotais", "metaAproveitamento"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcularMeta);
+      document.getElementById(id).addEventListener("change", calcularMeta);
     });
 
     document.getElementById("btnRegistrarSim").addEventListener("click", () => {
