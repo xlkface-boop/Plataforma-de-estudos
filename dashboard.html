@@ -249,26 +249,35 @@
       } else {
         lista.innerHTML = filtradas.map(q => {
           const alts = q.alternativas || {};
+          const temAlts = Object.keys(alts).length > 0;
           const textoAlts = ["A", "B", "C", "D", "E"]
             .filter(letra => alts[letra])
             .map(letra => `${letra}) ${alts[letra]}`)
             .join("\n");
 
           const numeroLabel = q.numero_questao ? `Questão ${String(q.numero_questao).padStart(2, "0")}: ` : "";
-          const modelos = (q.analise_banca && q.analise_banca.modelos_matematicos) || [];
-          const conecs = (q.analise_banca && q.analise_banca.conectivos_chave) || [];
+          const analise = q.analise_banca || {};
+          const modelos = analise.modelos_matematicos || [];
+          const conecs = analise.conectivos_chave || [];
+
+          const dicaCuidado = analise.tem_negacao
+            ? "Atenção: comando de negação (errado/exceto). Leia cada opção testando se ela contraria a regra."
+            : analise.tem_matematica
+              ? "Atenção: envolve cálculo. Separe os dados e confira o que o comando pede antes de armar a conta."
+              : "Atenção: foque na intenção do comando e nos conectivos que alteram o sentido.";
 
           return `
             <article class="item-questao">
               <div>
                 <span class="tag">${q.id_questao || "Questão"}</span>
                 <span class="tag">${nomeBonitoArea(q.area)}</span>
-                <span class="tag">${nomeBonitoComando(q.analise_banca && q.analise_banca.tipo_comando)}</span>
+                <span class="tag">${nomeBonitoComando(analise.tipo_comando)}</span>
                 ${modelos.map(m => `<span class="tag">${nomeBonitoModelo(m)}</span>`).join("")}
               </div>
               <p class="enunciado-q"><strong>${numeroLabel}</strong>${q.enunciado || ""}</p>
-              <div class="alts-q">${textoAlts}</div>
-              ${conecs.length ? `<p style="font-size:12px; color:#93c5fd; margin:8px 0 0;">Conectivos detectados: ${conecs.join(", ")}</p>` : ""}
+              ${temAlts ? `<div class="alts-q">${textoAlts}</div>` : `<p style="font-size:12px; color:#fbbf24; margin:6px 0 0;">Obs.: esta questão no PDF pode ter tabela, quadro ou imagem entre o enunciado e as alternativas.</p>`}
+              <p style="font-size:12px; color:#93c5fd; margin:8px 0 0;">${dicaCuidado}</p>
+              ${conecs.length ? `<p style="font-size:12px; color:#94a3b8; margin:4px 0 0;">Conectivos detectados: ${conecs.join(", ")}</p>` : ""}
             </article>
           `;
         }).join("");
