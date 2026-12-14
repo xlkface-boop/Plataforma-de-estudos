@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Plano de Guerra — Petrobras / Cesgranrio</title>
+  <title>Cronograma & Matérias de Estudo</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -11,7 +11,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: #0f172a;
       color: #e2e8f0;
-      line-height: 1.5;
+      line-height: 1.55;
     }
     .menu {
       display: flex;
@@ -34,9 +34,9 @@
       color: #fff;
     }
     .container {
-      max-width: 1040px;
+      max-width: 1060px;
       margin: 28px auto;
-      padding: 0 20px;
+      padding: 0 20px 48px;
     }
     .hero {
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
@@ -77,8 +77,8 @@
       cursor: pointer;
     }
     button:hover { background: #1d4ed8; }
-    button.secundario { background: #059669; }
-    button.secundario:hover { background: #047857; }
+    button.verde { background: #059669; }
+    button.verde:hover { background: #047857; }
     .grid-kpis {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -112,9 +112,9 @@
     }
     .grade-semana {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
-      margin-top: 18px;
+      margin-top: 14px;
     }
     .dia-card {
       background: #1e293b;
@@ -156,37 +156,63 @@
       text-decoration: line-through;
       color: #64748b;
     }
-    .guia-rapido {
-      margin-top: 22px;
+    .secao-leitura {
+      margin-top: 28px;
       background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .abas-materias {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .aba-btn {
+      background: #0b1120;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .aba-btn.ativa {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    .conteudo-leitura {
+      background: #0b1120;
       border: 1px solid #334155;
       border-radius: 12px;
       padding: 18px;
     }
-    .guia-rapido h3 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
-    .guia-rapido ul { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 14px; }
-    .guia-rapido li { margin-bottom: 6px; }
+    .conteudo-leitura h3 { margin: 0 0 8px; color: #f8fafc; font-size: 18px; }
+    .conteudo-leitura h4 { margin: 14px 0 6px; color: #93c5fd; font-size: 14px; }
+    .conteudo-leitura ul { margin: 0; padding-left: 20px; color: #cbd5e1; font-size: 14px; }
+    .conteudo-leitura li { margin-bottom: 6px; }
   </style>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="./firebase-config.js"></script>
 </head>
 <body>
   <nav class="menu">
-    <a href="./index.html" class="ativo">Meu Cronograma</a>
-    <a href="./treino.html">Treino Diário</a>
-    <a href="./dashboard.html">Anatomia da Banca</a>
+    <a href="./index.html" class="ativo">Meu Cronograma & Leitura</a>
+    <a href="./treino.html">Treino & Edital</a>
+    <a href="./dashboard.html">Desempenho & Meta</a>
     <a href="./importador.html">Importador de PDFs</a>
   </nav>
 
   <main class="container">
     <section class="hero">
       <div>
-        <h1>Plano de Estudo — Foco Aprovação Petrobras / Cesgranrio</h1>
-        <p>Sem enrolação: abra, veja a missão de hoje, estude o bloco e marque como concluído.</p>
+        <h1>Cronograma & Matérias de Estudo</h1>
+        <p>Veja o que estudar hoje, leia os resumos por matéria abaixo e vá treinar sem repetir questão acertada.</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="./treino.html"><button class="secundario">Ir para Questões Agora</button></a>
+        <a href="#secaoLeitura"><button type="button">Ler Matéria Agora</button></a>
+        <a href="./treino.html"><button type="button" class="verde">Ir para Questões</button></a>
       </div>
     </section>
 
@@ -197,44 +223,119 @@
       <label style="font-size:14px; color:#cbd5e1;">Foco principal:</label>
       <select id="focoPrincipal">
         <option value="EQUILIBRADO">Equilibrado (Todas as Matérias)</option>
+        <option value="LEGISLACAO_ESPECIFICAS">Foco em Legislações + Específicas</option>
         <option value="MATEMATICA_INTERPRETACAO">Reforço em Matemática + Comando da Banca</option>
-        <option value="ESPECIFICAS">Peso Pesado em Logística + Adm/Controle</option>
       </select>
 
-      <button id="btnGerar">Gerar / Atualizar Semana</button>
-      <button id="btnResetarSemana" style="background:#334155;">Limpar Checks da Semana</button>
+      <button type="button" id="btnGerar">Gerar / Atualizar Semana</button>
+      <button type="button" id="btnResetarSemana" style="background:#334155;">Limpar Checks</button>
     </section>
 
     <section class="grid-kpis" id="kpis"></section>
-
     <section class="card-hoje" id="blocoHoje"></section>
 
     <h2 style="margin:24px 0 4px; font-size:18px;">Cronograma Completo da Semana</h2>
-    <p style="margin:0 0 12px; font-size:13px; color:#94a3b8;">Marque cada bloco conforme for estudando. O progresso fica salvo automaticamente.</p>
+    <p style="margin:0 0 10px; font-size:13px; color:#94a3b8;">Marque cada bloco concluído. O progresso fica salvo no navegador.</p>
     <section class="grade-semana" id="gradeSemana"></section>
 
-    <section class="guia-rapido">
-      <h3>Regra de Ouro antes de marcar qualquer alternativa na Cesgranrio</h3>
-      <ul>
-        <li><strong>1. Circule o verbo e a negação no comando:</strong> procure <em>EXCETO, INCORRETO, NÃO, RESPECTIVAMENTE</em> antes de ler as opções.</li>
-        <li><strong>2. Matemática sem trava:</strong> anote os dados numéricos no canto, identifique o que a pergunta quer achar e só depois faça a conta (porcentagem, regra de três, juros ou média).</li>
-        <li><strong>3. Português / Inglês:</strong> volte na linha exata citada no enunciado; a Cesgranrio cobra referência de pronome, conectivo (<em>mas, portanto, embora, caso</em>) e sentido no contexto.</li>
-      </ul>
+    <section class="secao-leitura" id="secaoLeitura">
+      <h2 style="margin:0 0 4px; font-size:19px; color:#f8fafc;">Matéria para Ler e Estudar</h2>
+      <p style="margin:0; font-size:13px; color:#94a3b8;">Escolha a matéria para ler os pontos essenciais de edital, fórmulas/regras e o que costuma cair em prova.</p>
+
+      <div class="abas-materias" id="abasMaterias"></div>
+      <div class="conteudo-leitura" id="conteudoLeitura"></div>
     </section>
   </main>
 
   <script>
     const DIAS = [
-      { id: 1, nome: "Segunda-feira", curto: "Seg" },
-      { id: 2, nome: "Terça-feira", curto: "Ter" },
-      { id: 3, nome: "Quarta-feira", curto: "Qua" },
-      { id: 4, nome: "Quinta-feira", curto: "Qui" },
-      { id: 5, nome: "Sexta-feira", curto: "Sex" },
-      { id: 6, nome: "Sábado", curto: "Sáb" },
-      { id: 0, nome: "Domingo", curto: "Dom" }
+      { id: 1, nome: "Segunda-feira" },
+      { id: 2, nome: "Terça-feira" },
+      { id: 3, nome: "Quarta-feira" },
+      { id: 4, nome: "Quinta-feira" },
+      { id: 5, nome: "Sexta-feira" },
+      { id: 6, nome: "Sábado" },
+      { id: 0, nome: "Domingo" }
     ];
 
-    const STORAGE_KEY = "plano_estudo_petrobras_v1";
+    const MATERIAS_ESTUDO = {
+      LOGISTICA: {
+        nome: "Logística",
+        resumo: "Cadeia de suprimentos, gestão de estoques, armazenagem, movimentação, recebimento/expedição e transporte.",
+        pontosChave: [
+          "<strong>Ponto de Pedido (PP):</strong> indica quando emitir nova ordem de compra. Fórmula base: PP = (Consumo médio × Lead time) + Estoque de segurança.",
+          "<strong>Curva ABC:</strong> Classe A = menor quantidade de itens, maior impacto financeiro; Classe B = intermediário; Classe C = maior volume físico, menor valor financeiro.",
+          "<strong>PEPS / FIFO x UEPS / LIFO x Média Ponderada:</strong> PEPS (primeiro que entra, primeiro que sai) é o padrão mais alinhado ao fluxo físico e contábil usual; atenção a cenários com inflação ou validade.",
+          "<strong>Recebimento e armazenagem:</strong> conferência quantitativa (NF x físico) e qualitativa (especificação técnica, integridade e prazo de validade)."
+        ],
+        atencaoProva: [
+          "Leia com calma se a questão inclui ou não <strong>estoque de segurança</strong> e qual é a unidade de tempo (dia, semana, mês)."
+        ]
+      },
+      ADMINISTRACAO_CONTROLE: {
+        nome: "Administração e Controle",
+        resumo: "Planejamento, organização, direção e controle (PODC), processos, indicadores, governança e controle interno.",
+        pontosChave: [
+          "<strong>Eficiência x Eficácia x Efetividade:</strong> Eficiência = fazer certo o processo/uso de recursos; Eficácia = atingir o resultado/meta; Efetividade = impacto real na sociedade/cliente.",
+          "<strong>Planejamento Estratégico, Tático e Operacional:</strong> Estratégico = longo prazo, alta direção, visão global; Tático = médio prazo, gerência/áreas; Operacional = curto prazo, execução diária.",
+          "<strong>Controle interno e auditoria:</strong> verificar conformidade, prevenir desvios/fraudes e garantir confiabilidade de registros e indicadores."
+        ],
+        atencaoProva: [
+          "Bancas adoram inverter conceitos de <strong>eficiência</strong> (meio/recurso) e <strong>eficácia</strong> (fim/resultado)."
+        ]
+      },
+      LEGISLACOES: {
+        nome: "Legislações",
+        resumo: "Leis recorrentes em estatais e concursos municipais: Lei 13.303/2016, Lei 14.133/2021, LGPD (Lei 13.709/2018) e princípios administrativos.",
+        pontosChave: [
+          "<strong>Lei das Estatais (Lei 13.303/2016):</strong> trata do regime jurídico de empresas públicas, sociedades de economia mista e subsidiárias, função social, governança corporativa e regras de licitação/contratos.",
+          "<strong>Licitações e Contratos (Lei 14.133/2021):</strong> planejamento, modalidades, critérios de julgamento, fiscalização e gestão de contratos administrativos.",
+          "<strong>LGPD (Lei 13.709/2018):</strong> princípios como finalidade (propósito legítimo e informado), adequação (compatibilidade com a finalidade) e necessidade (mínimo necessário).",
+          "<strong>Princípios da Administração (LIMPE):</strong> Legalidade, Impessoalidade, Moralidade, Publicidade e Eficiência."
+        ],
+        atencaoProva: [
+          "Em questões de lei, desconfie de alternativas com termos absolutos indevidos (<em>sempre, nunca, em qualquer hipótese, dispensa total</em>) quando a norma prevê exceções ou requisitos."
+        ]
+      },
+      MATEMATICA: {
+        nome: "Matemática",
+        resumo: "Porcentagem, regra de três, razão e proporção, juros e estatística básica.",
+        pontosChave: [
+          "<strong>Aumentos e descontos sucessivos:</strong> aplique um fator por vez (ex.: aumento de 20% = × 1,20; depois desconto de 10% = × 0,90). Não some/subtraia percentuais sobre bases diferentes.",
+          "<strong>Regra de três:</strong> identifique grandezas diretamente proporcionais (aumentam/diminuem juntas) e inversamente proporcionais (uma sobe, a outra desce).",
+          "<strong>Média aritmética simples x ponderada:</strong> na ponderada, cada valor multiplica seu peso e divide pela soma dos pesos."
+        ],
+        atencaoProva: [
+          "Anote os números do enunciado antes de calcular e confira o que a pergunta pede exatamente (valor final, valor do desconto ou diferença)."
+        ]
+      },
+      PORTUGUES: {
+        nome: "Português",
+        resumo: "Interpretação de texto, conectivos, coesão, concordância, regência, crase e pontuação.",
+        pontosChave: [
+          "<strong>Conectivos e relações lógicas:</strong> adversativos/oposição (<em>mas, porém, contudo, todavia, entretanto</em>), conclusivos (<em>portanto, logo, por isso</em>), concessivos (<em>embora, ainda que, mesmo que</em>).",
+          "<strong>Coesão e referência:</strong> identifique a que termo anterior ou posterior o pronome ou expressão se refere no texto.",
+          "<strong>Pontuação e crase:</strong> atenção a vírgulas que isolam orações intercaladas/explicativas e ao uso da crase antes de palavras femininas/locuções."
+        ],
+        atencaoProva: [
+          "Volte ao trecho exato do texto e não coloque opinião própria onde o comando pede o que o autor afirma ou pressupõe."
+        ]
+      },
+      INGLES: {
+        nome: "Inglês",
+        resumo: "Leitura de textos técnicos/informativos, vocabulário em contexto, falsos cognatos e conectores.",
+        pontosChave: [
+          "<strong>Leitura por contexto:</strong> não traduza palavra por palavra de cara; entenda a ideia geral do parágrafo e o sentido da palavra na frase.",
+          "<strong>Conectores comuns:</strong> <em>however / but</em> (oposição/porém), <em>therefore / thus</em> (portanto), <em>although / despite</em> (embora/apesar de).",
+          "<strong>Falsos cognatos:</strong> palavras parecidas com o português nem sempre têm o mesmo sentido (ex.: <em>pretend</em> ≠ pretender; <em>actually</em> ≠ atualmente)."
+        ],
+        atencaoProva: [
+          "Localize no texto a palavra-chave da pergunta e leia a frase inteira ao redor dela."
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "plano_estudo_petrobras_v2";
 
     function carregarEstado() {
       try {
@@ -252,68 +353,92 @@
       const t1 = Math.round(minutosDiaUtil * 0.45);
       const t2 = Math.round(minutosDiaUtil * 0.35);
       const t3 = Math.max(15, minutosDiaUtil - t1 - t2);
-
-      const extraMat = foco === "MATEMATICA_INTERPRETACAO" ? " (foco extra em montagem da conta)" : "";
-      const extraEsp = foco === "ESPECIFICAS" ? " (aprofundamento edital)" : "";
+      const notaLeg = foco === "LEGISLACAO_ESPECIFICAS" ? " (foco extra em lei/edital)" : "";
+      const notaMat = foco === "MATEMATICA_INTERPRETACAO" ? " (montar conta antes)" : "";
 
       return {
         1: {
           tempoTotal: `${minutosDiaUtil} min`,
           tarefas: [
-            { id: "seg-1", texto: `[${t1} min] Logística: Gestão de Estoques, Curva ABC, PEPS/UEPS e Ponto de Pedido${extraEsp}` },
-            { id: "seg-2", texto: `[${t2} min] Matemática: Porcentagem e Regra de Três — resolver 5 questões passo a passo${extraMat}` },
-            { id: "seg-3", texto: `[${t3} min] Treino ativo: 5 questões de Administração/Logística focando no comando da banca` }
+            { id: "seg-1", texto: `[${t1} min] Ler e estudar Logística: Estoques, Curva ABC e Ponto de Pedido` },
+            { id: "seg-2", texto: `[${t2} min] Ler Legislações: Lei 13.303/2016 e Princípios${notaLeg}` },
+            { id: "seg-3", texto: `[${t3} min] Resolver questões no Treino Diário` }
           ]
         },
         2: {
           tempoTotal: `${minutosDiaUtil} min`,
           tarefas: [
-            { id: "ter-1", texto: `[${t1} min] Administração e Controle: Planejamento Estratégico, Indicadores, Processos e Auditoria${extraEsp}` },
-            { id: "ter-2", texto: `[${t2} min] Português: Interpretação de texto + Conectivos (mas, porém, portanto, embora)` },
-            { id: "ter-3", texto: `[${t3} min] Treino ativo: 5 questões com comando de negação (EXCETO / INCORRETO)` }
+            { id: "ter-1", texto: `[${t1} min] Ler Administração e Controle: Planejamento, Processos e Controle` },
+            { id: "ter-2", texto: `[${t2} min] Ler Português: Interpretação e Conectivos` },
+            { id: "ter-3", texto: `[${t3} min] Resolver questões focando no comando da banca` }
           ]
         },
         3: {
           tempoTotal: `${minutosDiaUtil} min`,
           tarefas: [
-            { id: "qua-1", texto: `[${t1} min] Matemática: Juros Simples/Compostos e Matemática Financeira Básica${extraMat}` },
-            { id: "qua-2", texto: `[${t2} min] Logística: Armazenagem, Recebimento, Expedição, Modais e Transporte${extraEsp}` },
-            { id: "qua-3", texto: `[${t3} min] Treino ativo: 5 questões numéricas anotando os dados antes de calcular` }
+            { id: "qua-1", texto: `[${t1} min] Estudar Matemática: Porcentagem e Regra de Três${notaMat}` },
+            { id: "qua-2", texto: `[${t2} min] Ler Legislações: Licitações/Contratos e LGPD${notaLeg}` },
+            { id: "qua-3", texto: `[${t3} min] Resolver questões numéricas e de legislação` }
           ]
         },
         4: {
           tempoTotal: `${minutosDiaUtil} min`,
           tarefas: [
-            { id: "qui-1", texto: `[${t1} min] Português: Concordância, Regência, Crase e Pontuação no estilo Cesgranrio` },
-            { id: "qui-2", texto: `[${t2} min] Administração e Controle: Gestão de Pessoas, Liderança, Decisão e Qualidade${extraEsp}` },
-            { id: "qui-3", texto: `[${t3} min] Inglês Técnico: Leitura de 1 texto curto + 5 questões de vocabulário/referência` }
+            { id: "qui-1", texto: `[${t1} min] Ler Legislações / Regras de Edital${notaLeg}` },
+            { id: "qui-2", texto: `[${t2} min] Estudar Português: Concordância, Regência, Crase e Pontuação` },
+            { id: "qui-3", texto: `[${t3} min] Ler e treinar Inglês em contexto` }
           ]
         },
         5: {
           tempoTotal: `${minutosDiaUtil} min`,
           tarefas: [
-            { id: "sex-1", texto: `[${t1} min] Matemática: Estatística Básica, Média, Razão/Proporção e Probabilidade${extraMat}` },
-            { id: "sex-2", texto: `[${t2} min] Logística + Adm: Revisão rápida de fórmulas e conceitos-chave da semana` },
-            { id: "sex-3", texto: `[${t3} min] Mini-bateria mista: 8 questões cronometradas (3 min por questão)` }
+            { id: "sex-1", texto: `[${t1} min] Estudar Matemática: Juros, Média e Estatística${notaMat}` },
+            { id: "sex-2", texto: `[${t2} min] Revisar pontos-chave da semana nas abas de leitura` },
+            { id: "sex-3", texto: `[${t3} min] Bateria mista de questões` }
           ]
         },
         6: {
-          tempoTotal: "120 min (Bloco Sábado)",
+          tempoTotal: "120 min (Sábado)",
           tarefas: [
-            { id: "sab-1", texto: "[45 min] Caderno de Erros: Refazer todas as questões erradas de segunda a sexta sem olhar resposta" },
-            { id: "sab-2", texto: "[45 min] Bateria de Questões Cesgranrio: 15 questões mistas (Logística, Adm, Matemática e Português)" },
-            { id: "sab-3", texto: "[30 min] Anotar no caderno os 3 padrões/pegadinhas que mais confundiram na semana" }
+            { id: "sab-1", texto: "[45 min] Refazer questões erradas da semana no Treino" },
+            { id: "sab-2", texto: "[45 min] Resolver questões novas (edital / provas)" },
+            { id: "sab-3", texto: "[30 min] Reler resumos das matérias com menor acerto" }
           ]
         },
         0: {
-          tempoTotal: "90 min (Bloco Domingo)",
+          tempoTotal: "90 min (Domingo)",
           tarefas: [
-            { id: "dom-1", texto: "[50 min] Simulado curto: 20 questões seguidas marcando tempo e nível de certeza" },
-            { id: "dom-2", texto: "[25 min] Revisão leve dos resumos e fórmulas de Matemática e Logística" },
-            { id: "dom-3", texto: "[15 min] Ajustar o foco da próxima semana e descansar a mente" }
+            { id: "dom-1", texto: "[50 min] Simulado curto de questões" },
+            { id: "dom-2", texto: "[25 min] Revisão leve dos resumos por matéria" },
+            { id: "dom-3", texto: "[15 min] Ajustar meta e descansar" }
           ]
         }
       };
+    }
+
+    function renderAbasLeitura(materiaAtiva = "LOGISTICA") {
+      const abasEl = document.getElementById("abasMaterias");
+      const contEl = document.getElementById("conteudoLeitura");
+
+      abasEl.innerHTML = Object.entries(MATERIAS_ESTUDO).map(([key, info]) => `
+        <button type="button" class="aba-btn ${key === materiaAtiva ? "ativa" : ""}" data-mat="${key}">
+          ${info.nome}
+        </button>
+      `).join("");
+
+      const atual = MATERIAS_ESTUDO[materiaAtiva] || MATERIAS_ESTUDO.LOGISTICA;
+      contEl.innerHTML = `
+        <h3>${atual.nome}</h3>
+        <p style="margin:0 0 10px; color:#cbd5e1; font-size:14px;">${atual.resumo}</p>
+        <h4>O que estudar e fixar</h4>
+        <ul>${atual.pontosChave.map(p => `<li>${p}</li>`).join("")}</ul>
+        <h4>Atenção na hora da prova</h4>
+        <ul>${atual.atencaoProva.map(a => `<li>${a}</li>`).join("")}</ul>
+      `;
+
+      abasEl.querySelectorAll(".aba-btn").forEach(btn => {
+        btn.addEventListener("click", () => renderAbasLeitura(btn.dataset.mat));
+      });
     }
 
     function renderizar() {
@@ -330,7 +455,6 @@
 
       let totalTarefas = 0;
       let totalFeitas = 0;
-
       for (const dia of DIAS) {
         for (const t of plano[dia.id].tarefas) {
           totalTarefas++;
@@ -348,7 +472,6 @@
         <div class="kpi"><div class="label">Meta Diária (Seg–Sex)</div><div class="valor">${minutos} min</div></div>
       `;
 
-      // Bloco em destaque do dia de hoje
       const diaHojeObj = DIAS.find(d => d.id === hojeId) || DIAS[0];
       const planoHoje = plano[hojeId];
       document.getElementById("blocoHoje").innerHTML = `
@@ -361,7 +484,6 @@
         `).join("")}
       `;
 
-      // Grade dos 7 dias
       document.getElementById("gradeSemana").innerHTML = DIAS.map(dia => {
         const info = plano[dia.id];
         const ehHoje = dia.id === hojeId;
@@ -411,6 +533,7 @@
     });
 
     renderizar();
+    renderAbasLeitura("LOGISTICA");
   </script>
 </body>
 </html>
