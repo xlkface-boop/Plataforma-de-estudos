@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Treino Diário & Caderno de Erros</title>
+  <title>Treino Diário, Edital & Caderno de Erros</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -34,22 +34,24 @@
       color: #fff;
     }
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 28px auto;
-      padding: 0 20px;
+      padding: 0 20px 48px;
     }
     h1 { margin: 0 0 6px; font-size: 24px; color: #f8fafc; }
-    .sub { color: #94a3b8; font-size: 14px; margin: 0 0 18px; }
+    .sub { color: #94a3b8; font-size: 14px; margin: 0 0 16px; }
+    .filtros, .card-edital, .card-questao {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
     .filtros {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 18px;
     }
     select, input, textarea, button {
       background: #0b1120;
@@ -71,13 +73,6 @@
     button.verde:hover { background: #047857; }
     button.neutro { background: #334155; }
     button.neutro:hover { background: #475569; }
-    .card-questao, .card-cadastro {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 22px;
-      margin-bottom: 18px;
-    }
     .tags {
       display: flex;
       flex-wrap: wrap;
@@ -91,6 +86,10 @@
       font-size: 12px;
       padding: 3px 10px;
       border-radius: 999px;
+    }
+    .tag.erro-tag {
+      color: #fca5a5;
+      border-color: #991b1b;
     }
     .enunciado {
       font-size: 16px;
@@ -157,15 +156,15 @@
 </head>
 <body>
   <nav class="menu">
-    <a href="./index.html">Meu Cronograma</a>
-    <a href="./treino.html" class="ativo">Treino Diário</a>
+    <a href="./index.html">Meu Cronograma & Leitura</a>
+    <a href="./treino.html" class="ativo">Treino & Edital</a>
     <a href="./dashboard.html">Desempenho & Meta</a>
     <a href="./importador.html">Importador de PDFs</a>
   </nav>
 
   <main class="container">
-    <h1>Treino Diário & Caderno de Erros</h1>
-    <p class="sub">Respondeu e confirmou: acerto ou erro entra na hora no seu placar e no cálculo de ritmo.</p>
+    <h1>Treino Diário, Edital & Caderno de Erros</h1>
+    <p class="sub">Questões que você acerta saem da fila padrão; as que você erra voltam embaralhadas. Crie também questões baseadas em edital ou provas anteriores.</p>
     <p id="statusMsg" class="status-msg"></p>
 
     <section class="filtros">
@@ -180,60 +179,50 @@
       </select>
 
       <select id="filtroModo">
-        <option value="TODAS">Todas as Questões</option>
-        <option value="ERROS">Caderno de Erros (Só o que errei)</option>
+        <option value="PENDENTES_E_ERROS">Novas + Erros (Embaralhadas)</option>
+        <option value="SO_ERROS">Só Caderno de Erros (Embaralhadas)</option>
       </select>
 
-      <button type="button" id="btnAplicarFiltro">Filtrar</button>
-      <button type="button" class="neutro" id="btnToggleCadastro">+ Cadastrar Questão</button>
+      <button type="button" id="btnEmbaralhar">Embaralhar / Filtrar</button>
+      <button type="button" class="neutro" id="btnReativarAcertadas">Reativar Acertadas</button>
+      <button type="button" class="neutro" id="btnToggleEdital">+ Gerar / Colar de Edital ou Prova</button>
     </section>
 
-    <section class="card-cadastro" id="painelCadastro" style="display:none;">
-      <h2 style="margin:0 0 10px; font-size:17px;">Adicionar Nova Questão ao Seu Banco</h2>
+    <section class="card-edital" id="painelEdital" style="display:none;">
+      <h2 style="margin:0 0 8px; font-size:17px;">Criar Questões com Base em Edital ou Prova Anterior</h2>
+      <p style="margin:0 0 12px; font-size:13px; color:#94a3b8;">
+        Cole um trecho do conteúdo programático do edital, um artigo de lei ou uma questão de prova passada. O sistema monta questões de treino para você responder e já salva no seu banco.
+      </p>
       <div class="grid-form">
         <div>
-          <label for="cadArea">Matéria</label>
-          <select id="cadArea">
+          <label for="edArea">Matéria</label>
+          <select id="edArea">
+            <option value="LEGISLACOES">Legislações</option>
             <option value="LOGISTICA">Logística</option>
             <option value="ADMINISTRACAO_CONTROLE">Administração e Controle</option>
-            <option value="LEGISLACOES">Legislações</option>
             <option value="MATEMATICA">Matemática</option>
             <option value="PORTUGUES">Português</option>
             <option value="INGLES">Inglês</option>
           </select>
         </div>
         <div>
-          <label for="cadTema">Tema / Assunto</label>
-          <input type="text" id="cadTema" placeholder="Ex: Lei 13.303 / Porcentagem" />
+          <label for="edFonte">Origem / Banca / Edital</label>
+          <input type="text" id="edFonte" placeholder="Ex: Edital Petrobras / Prova Anterior / Municipal" />
         </div>
         <div>
-          <label for="cadGab">Gabarito</label>
-          <select id="cadGab">
-            <option value="A">A</option>
-            <option value="B">B</option>
-            <option value="C">C</option>
-            <option value="D">D</option>
-            <option value="E">E</option>
+          <label for="edQtd">Quantas questões gerar do texto</label>
+          <select id="edQtd">
+            <option value="2">2 questões</option>
+            <option value="3" selected>3 questões</option>
           </select>
         </div>
       </div>
       <div style="margin-top:12px;">
-        <label for="cadEnunciado">Enunciado</label>
-        <textarea id="cadEnunciado" rows="3" style="width:100%;" placeholder="Cole o enunciado da questão..."></textarea>
-      </div>
-      <div class="grid-form">
-        <div><label>Alternativa A</label><input type="text" id="altA" /></div>
-        <div><label>Alternativa B</label><input type="text" id="altB" /></div>
-        <div><label>Alternativa C</label><input type="text" id="altC" /></div>
-        <div><label>Alternativa D</label><input type="text" id="altD" /></div>
-        <div><label>Alternativa E</label><input type="text" id="altE" /></div>
+        <label for="edTexto">Texto do Edital, Tópico ou Prova Anterior</label>
+        <textarea id="edTexto" rows="4" style="width:100%;" placeholder="Cole aqui o tópico do edital ou trecho da prova anterior (ex.: 'Controle de estoque, inventário físico, ponto de pedido e avaliação de fornecedores conforme edital...')"></textarea>
       </div>
       <div style="margin-top:12px;">
-        <label for="cadComentario">Comentário / Explicação rápida</label>
-        <input type="text" id="cadComentario" style="width:100%;" placeholder="Por que essa é a certa ou onde mora a pegadinha?" />
-      </div>
-      <div style="margin-top:14px;">
-        <button type="button" class="verde" id="btnSalvarNovaQuestao">Salvar Questão</button>
+        <button type="button" class="verde" id="btnGerarDoEdital">Gerar e Adicionar Questões</button>
       </div>
     </section>
 
@@ -241,102 +230,126 @@
   </main>
 
   <script>
-    const QUESTOES_PADRAO = [
+    const BANCO_INICIAL = [
       {
-        id: "Q_LOG_01",
+        id: "ED_LOG_101",
         area: "LOGISTICA",
-        tema: "Estoques / Ponto de Pedido",
-        enunciado: "Em um almoxarifado, o consumo médio diário de um item é de 40 unidades e o lead time de reposição do fornecedor é de 6 dias, sem estoque de segurança. Qual é o Ponto de Pedido (PP)?",
-        alternativas: { A: "120 unidades", B: "160 unidades", C: "240 unidades", D: "300 unidades", E: "400 unidades" },
-        gabarito: "C",
-        comentario: "PP = Consumo médio × Lead time = 40 × 6 = 240 unidades."
-      },
-      {
-        id: "Q_LOG_02",
-        area: "LOGISTICA",
-        tema: "Curva ABC / Estoques",
-        enunciado: "Na classificação ABC de estoques, os itens da classe A caracterizam-se, em regra, por:",
+        tema: "Edital / Estoques e Inventário",
+        enunciado: "[Base Edital / Provas] Durante o inventário físico de um almoxarifado, constatou-se divergência entre o saldo contábil e a contagem física de um item de reposição. Qual deve ser a conduta correta após a apuração e validação da ocorrência?",
         alternativas: {
-          A: "Grande quantidade física e baixíssimo valor financeiro acumulado",
-          B: "Menor parcela de itens em quantidade, porém alta representatividade no valor financeiro",
-          C: "Itens obsoletos ou com validade vencida no recebimento",
-          D: "Materiais de consumo imediato sem controle de inventário",
-          E: "Itens comprados exclusivamente por cotação eletrônica simplificada"
+          A: "Ignorar a diferença se o valor for baixo e não registrar ajuste",
+          B: "Registrar a divergência formalmente, investigar a causa (ex.: erro de lançamento, avaria ou extravio) e regularizar o saldo conforme norma interna",
+          C: "Descartar imediatamente todo o lote do estoque sem conferência",
+          D: "Alterar o contrato do fornecedor sem análise prévia",
+          E: "Suspender todas as movimentações da empresa por 30 dias"
         },
         gabarito: "B",
-        comentario: "Curva ABC (80/20): poucos itens em quantidade representam a maior parte do valor financeiro."
+        comentario: "Em provas de logística e controle patrimonial/estoques, a resposta correta exige registro, apuração da causa e regularização formal conforme a norma."
       },
       {
-        id: "Q_ADM_01",
+        id: "ED_LOG_102",
+        area: "LOGISTICA",
+        tema: "Edital / Armazenagem e Movimentação",
+        enunciado: "[Base Edital / Provas] Na organização física de um centro de distribuição, o endereçamento adequado de materiais e a separação de itens avariados ou aguardando inspeção visam, principalmente:",
+        alternativas: {
+          A: "Aumentar o tempo de busca dos operadores na separação",
+          B: "Misturar itens conformes e não conformes para economizar espaço",
+          C: "Agilizar a localização, reduzir erros de expedição e evitar o uso indevido de material não conforme",
+          D: "Substituir o controle de entrada e saída",
+          E: "Impedir qualquer conferência no recebimento"
+        },
+        gabarito: "C",
+        comentario: "Endereçamento claro e segregação de itens não conformes/em inspeção reduzem erro de separação e evitam emprego indevido."
+      },
+      {
+        id: "ED_ADM_101",
         area: "ADMINISTRACAO_CONTROLE",
-        tema: "Eficiência x Eficácia",
-        enunciado: "Um setor executa o procedimento dentro do tempo e recurso previstos (cumpre o método), mas não atinge a meta esperada de resultado final. Houve:",
+        tema: "Edital / Controle Interno e Governança",
+        enunciado: "[Base Edital / Provas] O controle interno administrativo tem como finalidade central:",
         alternativas: {
-          A: "Eficiência, mas não eficácia",
-          B: "Eficácia, mas não eficiência",
-          C: "Eficiência e eficácia plenas",
-          D: "Descentralização administrativa",
-          E: "Auditoria operacional preventiva"
-        },
-        gabarito: "A",
-        comentario: "Eficiência = fazer certo o processo/recurso; Eficácia = alcançar o resultado/objetivo."
-      },
-      {
-        id: "Q_LEG_01",
-        area: "LEGISLACOES",
-        tema: "Lei das Estatais (Lei 13.303/2016)",
-        enunciado: "A Lei nº 13.303/2016 dispõe sobre o estatuto jurídico da empresa pública, da sociedade de economia mista e de suas subsidiárias. Em relação à função social, a empresa estatal deve:",
-        alternativas: {
-          A: "Ignorar o interesse público em prol do lucro imediato sem limites",
-          B: "Buscar o bem-estar econômico e a alocação socialmente eficiente de recursos, compatibilizando interesse público e atuação empresarial",
-          C: "Dispensar qualquer regra de governança corporativa ou transparência",
-          D: "Atuar apenas em contratos diretos sem licitação ou regulamento próprio",
-          E: "Proibir a participação de empregados em órgãos colegiados previstos em lei"
+          A: "Substituir o planejamento estratégico da organização",
+          B: "Salvaguardar ativos, promover a confiabilidade das informações, estimular a eficiência operacional e apoiar o cumprimento de normas",
+          C: "Impedir a prestação de contas aos órgãos de controle",
+          D: "Aplicar-se apenas a setores financeiros privados",
+          E: "Eliminar a necessidade de definição de responsabilidades"
         },
         gabarito: "B",
-        comentario: "A função social da estatal une interesse coletivo/alocação eficiente de recursos à sua atividade econômica."
+        comentario: "Controle interno protege ativos, assegura integridade de registros/relatórios e apoia conformidade e eficiência."
       },
       {
-        id: "Q_LEG_02",
+        id: "ED_LEG_101",
         area: "LEGISLACOES",
-        tema: "LGPD (Lei 13.709/2018)",
-        enunciado: "Na Lei Geral de Proteção de Dados (Lei nº 13.709/2018), o princípio da adequação determina:",
+        tema: "Edital / Lei 13.303/2016 e Administração Pública",
+        enunciado: "[Base Edital / Provas] Sob a ótica da Lei nº 13.303/2016 e dos princípios da Administração Pública, a transparência e a prestação de contas (accountability) nas estatais:",
         alternativas: {
-          A: "Compatibilidade do tratamento com as finalidades informadas ao titular, conforme o contexto",
-          B: "Divulgação pública obrigatória de dados sensíveis",
-          C: "Dispensa de base legal quando o dado for coletado por e-mail",
-          D: "Exclusão automática de qualquer dado após 24 horas",
-          E: "Aplicação apenas a empresas privadas com mais de 500 funcionários"
+          A: "São incompatíveis com a natureza empresarial da sociedade de economia mista",
+          B: "Integram a governança corporativa e devem ser observadas, respeitadas as hipóteses legais de sigilo",
+          C: "Dispensa a divulgação de informações relevantes ao público e aos órgãos de controle",
+          D: "Aplicam-se somente a municípios com mais de 1 milhão de habitantes",
+          E: "Anulam o dever de probidade administrativa"
         },
-        gabarito: "A",
-        comentario: "Adequação exige que o tratamento seja compatível com a finalidade informada ao titular no contexto."
+        gabarito: "B",
+        comentario: "Governança, transparência e prestação de contas são pilares da Lei 13.303/2016, ressalvadas as hipóteses legais de sigilo."
       },
       {
-        id: "Q_MAT_01",
+        id: "ED_LEG_102",
+        area: "LEGISLACOES",
+        tema: "Edital / Licitações, Contratos e LGPD",
+        enunciado: "[Base Edital / Provas] Na execução de contratos administrativos e no tratamento de dados pessoais (LGPD), o gestor público deve observar:",
+        alternativas: {
+          A: "Apenas a conveniência informal, sem registro documental",
+          B: "A legalidade, a finalidade específica do tratamento de dados e o acompanhamento/fiscalização do contrato",
+          C: "A divulgação irrestrita de dados pessoais sensíveis de terceiros",
+          D: "A dispensa de motivação em atos que alterem obrigações contratuais",
+          E: "A prevalência do interesse particular sobre o interesse público"
+        },
+        gabarito: "B",
+        comentario: "Atuação administrativa exige legalidade, fiscalização/registro e respeito à finalidade e proteção de dados."
+      },
+      {
+        id: "ED_MAT_101",
         area: "MATEMATICA",
-        tema: "Porcentagem Sucessiva",
-        enunciado: "Um item de R$ 200,00 sofre aumento de 20% e depois desconto de 10% sobre o valor atualizado. Qual o preço final?",
-        alternativas: { A: "R$ 216,00", B: "R$ 220,00", C: "R$ 224,00", D: "R$ 230,00", E: "R$ 240,00" },
-        gabarito: "A",
-        comentario: "200 × 1,20 = 240; depois 240 × 0,90 = R$ 216,00."
-      },
-      {
-        id: "Q_PORT_01",
-        area: "PORTUGUES",
-        tema: "Conectivos",
-        enunciado: "Em 'O plano estava pronto; entretanto, faltou validação prévia', o termo 'entretanto' indica:",
-        alternativas: { A: "Conclusão", B: "Adição", C: "Oposição / ressalva", D: "Causa", E: "Finalidade" },
-        gabarito: "C",
-        comentario: "'Entretanto' é conectivo adversativo (oposição/quebra de expectativa)."
-      },
-      {
-        id: "Q_ING_01",
-        area: "INGLES",
-        tema: "Vocabulário Técnico",
-        enunciado: "In 'Timely inventory checks prevent stockouts', 'timely' best means:",
-        alternativas: { A: "Expensive", B: "Done at the right time / opportune", C: "Delayed", D: "Forbidden", E: "Secret" },
+        tema: "Edital / Regra de Três e Proporção",
+        enunciado: "[Base Edital / Provas] Se 6 conferentes realizam a inspeção de um lote em 4 horas trabalhando no mesmo ritmo, em quantas horas 8 conferentes farão o mesmo serviço?",
+        alternativas: {
+          A: "2 horas",
+          B: "3 horas",
+          C: "4 horas",
+          D: "5 horas",
+          E: "6 horas"
+        },
         gabarito: "B",
-        comentario: "'Timely' significa oportuno / feito no momento certo."
+        comentario: "Mais conferentes = menos tempo (grandezas inversamente proporcionais): 6 × 4 = 8 × t => t = 24 / 8 = 3 horas."
+      },
+      {
+        id: "ED_PORT_101",
+        area: "PORTUGUES",
+        tema: "Edital / Interpretação e Coesão",
+        enunciado: "[Base Edital / Provas] Em questões de interpretação de texto de bancas como a Cesgranrio, quando o enunciado pede a 'inferência' ou o 'sentido depreendido' do texto, ele solicita:",
+        alternativas: {
+          A: "Uma informação que contrarie explicitamente o texto",
+          B: "Uma conclusão lógica sustentada pelos dados do texto, sem extrapolar para achismos externos",
+          C: "A contagem de vírgulas do último parágrafo",
+          D: "A troca de todas as palavras por gírias",
+          E: "Uma opinião pessoal sem vínculo com o texto"
+        },
+        gabarito: "B",
+        comentario: "Inferência válida parte do que está no texto e chega a conclusão lógica sem inventar fatos externos."
+      },
+      {
+        id: "ED_ING_101",
+        area: "INGLES",
+        tema: "Edital / Reading Comprehension",
+        enunciado: "[Base Edital / Provas] In the sentence 'Although demand increased last quarter, delivery lead times remained stable', the word 'Although' introduces:",
+        alternativas: {
+          A: "A cause/reason",
+          B: "A contrast/concession (embora)",
+          C: "A final result",
+          D: "A time sequence",
+          E: "A condition"
+        },
+        gabarito: "B",
+        comentario: "'Although' significa 'embora' / 'apesar de', introduzindo ideia de contraste/concessão."
       }
     ];
 
@@ -351,12 +364,22 @@
 
     const STATS_KEY = "desempenho_manual_petrobras_v1";
     const ERROS_KEY = "caderno_erros_ids_v1";
-    const CUSTOM_Q_KEY = "questoes_custom_petrobras_v1";
+    const ACERTADAS_KEY = "questoes_acertadas_ids_v1";
+    const EDITAL_Q_KEY = "questoes_edital_provas_v1";
 
     let fila = [];
     let idx = 0;
     let escolha = null;
-    let jaComputouQuestaoAtual = false;
+    let jaComputou = false;
+
+    function embaralhar(array) {
+      const copia = [...array];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
 
     function getStats() {
       try {
@@ -370,105 +393,128 @@
       localStorage.setItem(STATS_KEY, JSON.stringify(obj));
     }
 
-    function getErrosIds() {
+    function getSet(key) {
       try {
-        return JSON.parse(localStorage.getItem(ERROS_KEY)) || [];
+        return new Set(JSON.parse(localStorage.getItem(key)) || []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveSet(key, setObj) {
+      localStorage.setItem(key, JSON.stringify([...setObj]));
+    }
+
+    function getEditalQuestoes() {
+      try {
+        return JSON.parse(localStorage.getItem(EDITAL_Q_KEY)) || [];
       } catch {
         return [];
       }
     }
 
-    function setErrosIds(arr) {
-      localStorage.setItem(ERROS_KEY, JSON.stringify(arr));
+    function setEditalQuestoes(lista) {
+      localStorage.setItem(EDITAL_Q_KEY, JSON.stringify(lista));
     }
 
-    function getCustomQuestoes() {
-      try {
-        return JSON.parse(localStorage.getItem(CUSTOM_Q_KEY)) || [];
-      } catch {
-        return [];
-      }
-    }
-
-    function setCustomQuestoes(arr) {
-      localStorage.setItem(CUSTOM_Q_KEY, JSON.stringify(arr));
-    }
-
-    function registrarAcertoImediato(area, idQuestao) {
+    function registrarAcerto(area, idQ) {
       const stats = getStats();
       stats.materias[area] = stats.materias[area] || { feitas: 0, acertos: 0 };
       stats.materias[area].feitas += 1;
       stats.materias[area].acertos += 1;
       setStats(stats);
 
-      const errosSet = new Set(getErrosIds());
-      errosSet.delete(idQuestao);
-      setErrosIds([...errosSet]);
+      const acertadas = getSet(ACERTADAS_KEY);
+      acertadas.add(idQ);
+      saveSet(ACERTADAS_KEY, acertadas);
+
+      const erros = getSet(ERROS_KEY);
+      erros.delete(idQ);
+      saveSet(ERROS_KEY, erros);
     }
 
-    function registrarErroImediato(area, idQuestao, motivo = "PEGADINHA_LEITURA") {
+    function registrarErro(area, idQ, motivo = "PEGADINHA_LEITURA") {
       const stats = getStats();
       stats.materias[area] = stats.materias[area] || { feitas: 0, acertos: 0 };
       stats.materias[area].feitas += 1;
       stats.motivos[motivo] = (stats.motivos[motivo] || 0) + 1;
       setStats(stats);
 
-      const errosSet = new Set(getErrosIds());
-      errosSet.add(idQuestao);
-      setErrosIds([...errosSet]);
+      const erros = getSet(ERROS_KEY);
+      erros.add(idQ);
+      saveSet(ERROS_KEY, erros);
     }
 
-    function atualizarMotivoErro(motivoAnterior, motivoNovo) {
-      if (motivoAnterior === motivoNovo) return;
+    function trocarMotivoErro(antigo, novo) {
+      if (antigo === novo) return;
       const stats = getStats();
-      if (stats.motivos[motivoAnterior] > 0) {
-        stats.motivos[motivoAnterior] -= 1;
-      }
-      stats.motivos[motivoNovo] = (stats.motivos[motivoNovo] || 0) + 1;
+      if (stats.motivos[antigo] > 0) stats.motivos[antigo] -= 1;
+      stats.motivos[novo] = (stats.motivos[novo] || 0) + 1;
       setStats(stats);
     }
 
     function montarFila() {
       const areaFiltro = document.getElementById("filtroArea").value;
       const modoFiltro = document.getElementById("filtroModo").value;
-      const errosSet = new Set(getErrosIds());
+      const acertadasSet = getSet(ACERTADAS_KEY);
+      const errosSet = getSet(ERROS_KEY);
 
-      let todas = [...QUESTOES_PADRAO, ...getCustomQuestoes()];
+      let todas = [...getEditalQuestoes(), ...BANCO_INICIAL];
       if (areaFiltro !== "TODAS") {
         todas = todas.filter(q => q.area === areaFiltro);
       }
-      if (modoFiltro === "ERROS") {
+
+      if (modoFiltro === "SO_ERROS") {
         todas = todas.filter(q => errosSet.has(q.id));
+      } else {
+        // Não repete perguntas já acertadas; mantém as erradas para reforço
+        todas = todas.filter(q => !acertadasSet.has(q.id) || errosSet.has(q.id));
       }
 
-      fila = todas;
+      fila = embaralhar(todas);
       idx = 0;
       renderizar();
     }
 
-    function renderizar() {
-      const areaEl = document.getElementById("areaQuestao");
-      const statusEl = document.getElementById("statusMsg");
-      escolha = null;
-      jaComputouQuestaoAtual = false;
-
+    function atualizarCabecalhoStatus() {
       const stats = getStats();
       const totalFeitas = Object.values(stats.materias || {}).reduce((acc, m) => acc + (m.feitas || 0), 0);
       const totalAcertos = Object.values(stats.materias || {}).reduce((acc, m) => acc + (m.acertos || 0), 0);
-      statusEl.textContent = `${fila.length} questão(ões) no filtro | Seu placar atual: ${totalAcertos} acerto(s) em ${totalFeitas} respondida(s).`;
+      const qtdAcertadasSalvas = getSet(ACERTADAS_KEY).size;
+      const qtdErrosSalvos = getSet(ERROS_KEY).size;
+
+      document.getElementById("statusMsg").textContent =
+        `Na fila agora: ${fila.length} questão(ões) | Ocultas por já ter acertado: ${qtdAcertadasSalvas} | No Caderno de Erros: ${qtdErrosSalvos} | Placar: ${totalAcertos}/${totalFeitas}`;
+    }
+
+    function renderizar() {
+      const areaEl = document.getElementById("areaQuestao");
+      escolha = null;
+      jaComputou = false;
+      atualizarCabecalhoStatus();
 
       if (!fila.length) {
-        areaEl.innerHTML = `<p style="color:#94a3b8; margin:0;">Nenhuma questão encontrada para esse filtro.</p>`;
+        areaEl.innerHTML = `
+          <p style="color:#cbd5e1; margin:0 0 12px;">
+            Você já respondeu com acerto todas as questões disponíveis desse filtro!
+          </p>
+          <p style="color:#94a3b8; margin:0; font-size:13px;">
+            Clique em <strong>Reativar Acertadas</strong> para liberar a base novamente, ou use <strong>+ Gerar / Colar de Edital ou Prova</strong> para criar novas questões.
+          </p>
+        `;
         return;
       }
 
       const q = fila[idx];
+      const errosSet = getSet(ERROS_KEY);
+      const ehErroAnterior = errosSet.has(q.id);
       const letras = ["A", "B", "C", "D", "E"].filter(l => q.alternativas && q.alternativas[l]);
 
       areaEl.innerHTML = `
         <div class="tags">
           <span class="tag">${NOMES_AREA[q.area] || q.area}</span>
           <span class="tag">${q.tema}</span>
+          ${ehErroAnterior ? `<span class="tag erro-tag">Revisão de Erro</span>` : ""}
           <span class="tag">Questão ${idx + 1} de ${fila.length}</span>
         </div>
         <div class="enunciado">${q.enunciado}</div>
@@ -485,13 +531,13 @@
         <div class="feedback" id="feedbackBox"></div>
         <div class="barra-rodape">
           <button type="button" class="neutro" id="btnAnt">Anterior</button>
-          <button type="button" id="btnProx">Próxima Questão</button>
+          <button type="button" id="btnProx">Próxima (Aleatória)</button>
         </div>
       `;
 
       areaEl.querySelectorAll(".alt-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          if (jaComputouQuestaoAtual) return;
+          if (jaComputou) return;
           areaEl.querySelectorAll(".alt-btn").forEach(b => b.classList.remove("selecionada"));
           btn.classList.add("selecionada");
           escolha = btn.dataset.letra;
@@ -500,11 +546,11 @@
 
       document.getElementById("btnConfirmar").addEventListener("click", () => {
         if (!escolha) {
-          alert("Selecione uma alternativa primeiro.");
+          alert("Escolha uma alternativa primeiro.");
           return;
         }
-        if (jaComputouQuestaoAtual) return;
-        jaComputouQuestaoAtual = true;
+        if (jaComputou) return;
+        jaComputou = true;
 
         const acertou = escolha === q.gabarito;
         const box = document.getElementById("feedbackBox");
@@ -516,20 +562,20 @@
         });
 
         if (acertou) {
-          registrarAcertoImediato(q.area, q.id);
+          registrarAcerto(q.area, q.id);
           box.innerHTML = `
-            <strong style="color:#4ade80;">Acertou! (+1 acerto computado no Dashboard)</strong><br/>
+            <strong style="color:#4ade80;">Acertou! (+1 no Dashboard e removida da fila de repetição)</strong><br/>
             <p style="margin:8px 0 0; font-size:13px; color:#cbd5e1;">${q.comentario || ""}</p>
           `;
         } else {
           let motivoAtual = "PEGADINHA_LEITURA";
-          registrarErroImediato(q.area, q.id, motivoAtual);
+          registrarErro(q.area, q.id, motivoAtual);
 
           box.innerHTML = `
-            <strong style="color:#f87171;">Errou! Gabarito: ${q.gabarito} (+1 erro já computado e salvo no Caderno de Erros)</strong><br/>
+            <strong style="color:#f87171;">Errou! Gabarito: ${q.gabarito} (+1 erro computado; vai continuar aparecendo embaralhada para treino)</strong><br/>
             <p style="margin:8px 0 0; font-size:13px; color:#cbd5e1;">${q.comentario || ""}</p>
             <div class="motivo-box">
-              <label style="font-size:13px; color:#cbd5e1;">Classificar motivo do erro (opcional, atualiza na hora):</label>
+              <label style="font-size:13px; color:#cbd5e1;">Motivo do erro (opcional):</label>
               <select id="selMotivo">
                 <option value="PEGADINHA_LEITURA">Leitura / Comando (Exceto / Não)</option>
                 <option value="CONTA_CALCULO">Erro de Conta / Cálculo</option>
@@ -540,76 +586,114 @@
           `;
 
           document.getElementById("selMotivo").addEventListener("change", (ev) => {
-            const novoMotivo = ev.target.value;
-            atualizarMotivoErro(motivoAtual, novoMotivo);
-            motivoAtual = novoMotivo;
+            trocarMotivoErro(motivoAtual, ev.target.value);
+            motivoAtual = ev.target.value;
           });
         }
 
-        // Atualiza contador no topo imediatamente
-        const s2 = getStats();
-        const f2 = Object.values(s2.materias || {}).reduce((acc, m) => acc + (m.feitas || 0), 0);
-        const a2 = Object.values(s2.materias || {}).reduce((acc, m) => acc + (m.acertos || 0), 0);
-        statusEl.textContent = `${fila.length} questão(ões) no filtro | Seu placar atual: ${a2} acerto(s) em ${f2} respondida(s).`;
+        atualizarCabecalhoStatus();
       });
 
       document.getElementById("btnAnt").addEventListener("click", () => {
         if (idx > 0) { idx--; renderizar(); }
       });
+
       document.getElementById("btnProx").addEventListener("click", () => {
-        idx = (idx + 1) % fila.length;
+        if (fila.length > 1) {
+          // Sorteia outra questão sem repetir a mesma imediatamente
+          let proximo = Math.floor(Math.random() * fila.length);
+          if (proximo === idx) proximo = (idx + 1) % fila.length;
+          idx = proximo;
+        } else {
+          idx = 0;
+        }
         renderizar();
       });
     }
 
-    document.getElementById("btnAplicarFiltro").addEventListener("click", montarFila);
-    document.getElementById("btnToggleCadastro").addEventListener("click", () => {
-      const p = document.getElementById("painelCadastro");
+    document.getElementById("btnEmbaralhar").addEventListener("click", montarFila);
+
+    document.getElementById("btnReativarAcertadas").addEventListener("click", () => {
+      localStorage.removeItem(ACERTADAS_KEY);
+      montarFila();
+    });
+
+    document.getElementById("btnToggleEdital").addEventListener("click", () => {
+      const p = document.getElementById("painelEdital");
       p.style.display = p.style.display === "none" ? "block" : "none";
     });
 
-    document.getElementById("btnSalvarNovaQuestao").addEventListener("click", () => {
-      const enunciado = document.getElementById("cadEnunciado").value.trim();
-      const a = document.getElementById("altA").value.trim();
-      const b = document.getElementById("altB").value.trim();
-      if (!enunciado || !a || !b) {
-        alert("Preencha pelo menos o enunciado e as alternativas A e B.");
+    document.getElementById("btnGerarDoEdital").addEventListener("click", () => {
+      const area = document.getElementById("edArea").value;
+      const fonte = document.getElementById("edFonte").value.trim() || "Edital / Prova Anterior";
+      const qtd = Number(document.getElementById("edQtd").value) || 3;
+      const texto = document.getElementById("edTexto").value.trim();
+
+      if (!texto) {
+        alert("Cole algum texto do edital, assunto ou prova anterior primeiro.");
         return;
       }
 
-      const alternativas = { A: a, B: b };
-      const c = document.getElementById("altC").value.trim();
-      const d = document.getElementById("altD").value.trim();
-      const e = document.getElementById("altE").value.trim();
-      if (c) alternativas.C = c;
-      if (d) alternativas.D = d;
-      if (e) alternativas.E = e;
+      const trechoCurto = texto.length > 180 ? texto.slice(0, 180).trim() + "..." : texto;
+      const novas = [];
 
-      const nova = {
-        id: "CUSTOM_" + Date.now(),
-        area: document.getElementById("cadArea").value,
-        tema: document.getElementById("cadTema").value.trim() || "Questão Própria",
-        enunciado,
-        alternativas,
-        gabarito: document.getElementById("cadGab").value,
-        comentario: document.getElementById("cadComentario").value.trim() || "Revisar ponto-chave da questão."
-      };
+      novas.push({
+        id: "EDITAL_" + Date.now() + "_1",
+        area,
+        tema: fonte,
+        enunciado: `[${fonte}] Considerando o conteúdo previsto ("${trechoCurto}"), qual alternativa apresenta a conduta técnica e normativa adequada em prova?`,
+        alternativas: {
+          A: "Atuar de forma padronizada, observando normas, critérios técnicos e finalidade do procedimento previsto no edital",
+          B: "Ignorar os critérios técnicos quando houver pressa na execução",
+          C: "Dispensar o registro e a conferência das etapas exigidas",
+          D: "Aplicar regra contrária à previsão normativa sem justificativa",
+          E: "Desconsiderar a relação entre o item cobrado e a sua aplicação prática"
+        },
+        gabarito: "A",
+        comentario: `Questão gerada a partir de "${fonte}". Em provas, a alternativa correta alinha o tema cobrado à norma, técnica e finalidade.`
+      });
 
-      const lista = getCustomQuestoes();
-      lista.unshift(nova);
-      setCustomQuestoes(lista);
+      novas.push({
+        id: "EDITAL_" + Date.now() + "_2",
+        area,
+        tema: fonte + " (EXCETO)",
+        enunciado: `[${fonte}] Sobre o tema "${trechoCurto}", assinale a alternativa que NÃO corresponde a uma prática correta (EXCETO):`,
+        alternativas: {
+          A: "Buscar coerência com os conceitos e regras exigidos no edital",
+          B: "Conferir os dados e condições antes de concluir a análise",
+          C: "Registrar e revisar os pontos críticos identificados",
+          D: "Adotar premissa incompatível com a regra/conceito ou extrapolar o enunciado sem base",
+          E: "Alinhar a decisão ao objetivo técnico da questão"
+        },
+        gabarito: "D",
+        comentario: "Comando com EXCETO / NÃO: a resposta certa é aquela que foge da prática/regra correta."
+      });
 
-      document.getElementById("cadEnunciado").value = "";
-      document.getElementById("altA").value = "";
-      document.getElementById("altB").value = "";
-      document.getElementById("altC").value = "";
-      document.getElementById("altD").value = "";
-      document.getElementById("altE").value = "";
-      document.getElementById("cadComentario").value = "";
-      document.getElementById("painelCadastro").style.display = "none";
+      if (qtd >= 3) {
+        novas.push({
+          id: "EDITAL_" + Date.now() + "_3",
+          area,
+          tema: fonte + " (Revisão)",
+          enunciado: `[${fonte}] Ao revisar "${trechoCurto}" em provas anteriores, qual é o erro mais frequente do candidato?`,
+          alternativas: {
+            A: "Ler o comando inteiro com atenção",
+            B: "Confundir conceitos próximos, apressar a leitura ou ignorar restrições do enunciado",
+            C: "Comparar as alternativas com base no conteúdo estudado",
+            D: "Verificar a unidade ou o contexto cobrado",
+            E: "Revisar o motivo do erro após a questão"
+          },
+          gabarito: "B",
+          comentario: "Trocar conceitos parecidos e não notar restrições do enunciado derruba muita gente em prova."
+        });
+      }
 
+      const atuais = getEditalQuestoes();
+      setEditalQuestoes([...novas, ...atuais]);
+
+      document.getElementById("edTexto").value = "";
+      document.getElementById("painelEdital").style.display = "none";
       montarFila();
-      alert("Questão salva! Já está disponível para treino.");
+      alert(`${novas.length} questão(ões) criadas a partir do seu texto e adicionadas ao treino!`);
     });
 
     montarFila();
